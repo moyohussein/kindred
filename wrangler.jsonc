@@ -1,0 +1,36 @@
+{
+  "name": "kindred",
+  "account_id": "206fac3c8b5573a3502d9fafd34d35fa",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2024-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kindred",
+      "database_id": "7fcba2d3-26a0-4327-a104-7ad0210bf695"
+    }
+  ],
+
+  "kv_namespaces": [
+    {
+      "binding": "SESSIONS",
+      "id": "3085af17ba624699954c12aa8311300f"
+    },
+    {
+      "binding": "CACHE",
+      "id": "8ef586b5f0dd4d65a1c9d1a124d92aec"
+    }
+  ],
+
+  "ai": {
+    "binding": "AI"
+  }
+}

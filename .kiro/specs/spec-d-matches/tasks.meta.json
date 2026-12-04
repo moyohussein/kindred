@@ -1,0 +1,274 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "Verify the current model ID for `@cf/meta/llama-3.1-8b-instruct` in the [Workers AI catalog](https://developers.cloudflare.com/workers-ai/models/). Update if the ID has changed.": [
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385773447
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385786185
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385941973
+      }
+    ],
+    "Implement `src/worker/lib/ai.ts` with `generateBlurb` and `templateBlurb` exactly as designed in design.md.": [
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385773544
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385948099
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796386030048
+      }
+    ],
+    "Write `test/ai.test.ts`:": [
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385773673
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796386039214
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796386342885
+      }
+    ],
+    "Implement `src/worker/routes/matches.ts`:": [
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385773760
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796386348487
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796386415688
+      }
+    ],
+    "Mount in `src/worker/index.ts`.": [
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385773874
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796386426576
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796386462959
+      }
+    ],
+    "Add `Match` type to `src/shared/types.ts`.": [
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385773960
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796386473851
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796386481201
+      }
+    ],
+    "Create `src/web/components/MatchCard.tsx`:": [
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385774043
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796386485373
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796386870787
+      }
+    ],
+    "Create `src/web/components/MatchList.tsx`:": [
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385774096
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796386875769
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796386925858
+      }
+    ],
+    "Implement `src/web/pages/Matches.tsx`:": [
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385774176
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796386931069
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796387001560
+      }
+    ],
+    "In `src/web/hooks/useIssues.ts`, after a successful right swipe (`matchCreated: true`), immediately call `POST /api/matches/:issueId/blurb` and update blurb status in context/state.": [
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385774249
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796387006640
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796387434514
+      }
+    ],
+    "Expose blurb status state via a React context or prop so `Matches.tsx` can read it.": [
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385774352
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796387439971
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796387529792
+      }
+    ],
+    "When navigating to `/matches` right after a swipe, the new match card shows the loading state until the blurb resolves.": [
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385774425
+      },
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796387535760
+      }
+    ],
+    "Add a navigation link to `/matches` in `Header.tsx` with an unread count badge (count of matches with no blurb yet, if any).": [
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385774515
+      }
+    ],
+    "Ensure all error states have user-facing messages (blurb failed → still shows template, no crash).": [
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385774597
+      }
+    ],
+    "Run the full test suite: `npx vitest run` — all tests pass.": [
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385774689
+      }
+    ],
+    "Create the production Cloudflare resources:": [
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385774766
+      }
+    ],
+    "Apply migrations remotely: `npx wrangler d1 migrations apply kindred --remote`.": [
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385774841
+      }
+    ],
+    "Set secrets: `npx wrangler secret put SESSION_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`.": [
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385774911
+      }
+    ],
+    "Create a production GitHub OAuth app with callback `https://<your-worker>.workers.dev/auth/callback`.": [
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385774959
+      }
+    ],
+    "Run `npm run build` then `npx wrangler deploy`.": [
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385775113
+      }
+    ],
+    "Test the full flow on the live URL from a mobile browser.": [
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385775184
+      }
+    ],
+    "Write `README.md` covering: D1/KV creation commands, migration commands, secret setup, OAuth app creation, local dev (`wrangler dev`), and deploy (`wrangler deploy`).": [
+      {
+        "executionId": "2e7c7bb1-904b-4377-a7dc-c89b27d820d9",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796385775253
+      }
+    ]
+  }
+}

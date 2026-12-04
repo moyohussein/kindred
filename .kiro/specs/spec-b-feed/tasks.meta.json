@@ -1,0 +1,118 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "Add to `src/shared/types.ts`:": [
+      {
+        "executionId": "d122f11e-6013-41ef-9873-c57508211332",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796333734789
+      },
+      {
+        "executionId": "d122f11e-6013-41ef-9873-c57508211332",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796333742838
+      },
+      {
+        "executionId": "d122f11e-6013-41ef-9873-c57508211332",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796333771817
+      }
+    ],
+    "Implement `src/worker/lib/scoring.ts`:": [
+      {
+        "executionId": "d122f11e-6013-41ef-9873-c57508211332",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796333734827
+      },
+      {
+        "executionId": "d122f11e-6013-41ef-9873-c57508211332",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796333775554
+      }
+    ],
+    "Write `test/scoring.test.ts` covering every branch:": [
+      {
+        "executionId": "d122f11e-6013-41ef-9873-c57508211332",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796333734857
+      }
+    ],
+    "Implement in `src/worker/lib/github.ts`:": [
+      {
+        "executionId": "d122f11e-6013-41ef-9873-c57508211332",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796333734893
+      }
+    ],
+    "Add `GitHubRawIssue` and `RateLimitError` to `src/worker/lib/github.ts` (not in shared types — Worker-only).": [
+      {
+        "executionId": "d122f11e-6013-41ef-9873-c57508211332",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796333734917
+      }
+    ],
+    "Write `test/github.test.ts` additions:": [
+      {
+        "executionId": "d122f11e-6013-41ef-9873-c57508211332",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796333734947
+      }
+    ],
+    "Implement `src/worker/lib/cache.ts`:": [
+      {
+        "executionId": "d122f11e-6013-41ef-9873-c57508211332",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796333734975
+      }
+    ],
+    "Write `test/cache.test.ts`:": [
+      {
+        "executionId": "d122f11e-6013-41ef-9873-c57508211332",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796333734993
+      }
+    ],
+    "Create `migrations/0001_init.sql` with `swipes` and `matches` tables as specified in the product doc (this sets up D1 for use by both Spec B and C).": [
+      {
+        "executionId": "d122f11e-6013-41ef-9873-c57508211332",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796333735019
+      }
+    ],
+    "Run `npx wrangler d1 migrations apply kindred` locally.": [
+      {
+        "executionId": "d122f11e-6013-41ef-9873-c57508211332",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796333735083
+      }
+    ],
+    "Implement `src/worker/routes/issues.ts`:": [
+      {
+        "executionId": "d122f11e-6013-41ef-9873-c57508211332",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796333735135
+      }
+    ],
+    "Mount in `src/worker/index.ts`.": [
+      {
+        "executionId": "d122f11e-6013-41ef-9873-c57508211332",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796333735162
+      }
+    ],
+    "With `npx wrangler dev` running and `.dev.vars` populated:": [
+      {
+        "executionId": "d122f11e-6013-41ef-9873-c57508211332",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796333735190
+      }
+    ],
+    "Run `npx vitest run` — all scoring, badge, normalisation, and cache tests pass.": [
+      {
+        "executionId": "d122f11e-6013-41ef-9873-c57508211332",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796333735225
+      }
+    ]
+  }
+}

@@ -1,0 +1,515 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "Delete the existing Next.js-specific files (`app/`, `next.config.ts`, `next-env.d.ts`) and clear `package.json` scripts and dependencies.": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167070
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323179071
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796325740579
+      }
+    ],
+    "Install dependencies:": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167099
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796325747514
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796325807103
+      }
+    ],
+    "Create `wrangler.jsonc` with:": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167122
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796325810721
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796325822007
+      }
+    ],
+    "Run `npx wrangler types` to generate `worker-configuration.d.ts`.": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167151
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796325826250
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326138357
+      }
+    ],
+    "Create `tsconfig.json` with `strict: true`, `moduleResolution: \"bundler\"`, and path alias `@shared/*` → `src/shared/*`.": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167183
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326142192
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326152695
+      }
+    ],
+    "Create `vite.config.ts` targeting `dist/` output.": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167218
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326156288
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326188217
+      }
+    ],
+    "Create `.dev.vars.example` with keys `SESSION_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and instructions.": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167252
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326191561
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326202348
+      }
+    ],
+    "Add `.dev.vars` to `.gitignore`.": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167290
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326205503
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326229121
+      }
+    ],
+    "Create `src/shared/types.ts` with stub exports (fill in details in later tasks).": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167331
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326232581
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326244239
+      }
+    ],
+    "Create `src/worker/index.ts` with a bare Hono app that returns `{ ok: true }` on `GET /health`.": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167373
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326247711
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326258875
+      }
+    ],
+    "Verify `npx wrangler dev` starts on port 8787 and `GET /health` returns 200.": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167419
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326261823
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326284907
+      }
+    ],
+    "Implement `src/worker/lib/session.ts`:": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167458
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326289616
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326299047
+      }
+    ],
+    "Write `test/session.test.ts`:": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167499
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326302412
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326312778
+      }
+    ],
+    "Implement these functions in `src/worker/lib/github.ts`:": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167544
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326317000
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326333044
+      }
+    ],
+    "Add types to `src/shared/types.ts`: `GitHubUser`, `Language`, `SessionData`.": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167587
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326340043
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326356993
+      }
+    ],
+    "Write `test/github.test.ts`:": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167618
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326359959
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326678606
+      }
+    ],
+    "Implement `src/worker/routes/auth.ts` with three Hono route handlers:": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167652
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326682215
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326700142
+      }
+    ],
+    "Mount auth routes on the Hono app in `src/worker/index.ts`.": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167693
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326703993
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326715024
+      }
+    ],
+    "Add auth middleware for `/api/*` as described in the design.": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167736
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326718266
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326761273
+      }
+    ],
+    "Implement `src/worker/routes/profile.ts`:": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167774
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326765522
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326781795
+      }
+    ],
+    "Mount in `src/worker/index.ts`.": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167817
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326784901
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326793245
+      }
+    ],
+    "Create `src/web/main.tsx` with `ReactDOM.createRoot` and `<App />`.": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167846
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326796251
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326805088
+      }
+    ],
+    "Create `src/web/App.tsx` with `react-router-dom` routes: `/` → `<Landing />`, `/swipe` → `<Swipe />` (stub), `/matches` → `<Matches />` (stub). Wrap with `AuthProvider`.": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167868
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326808265
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326819850
+      }
+    ],
+    "Create `src/web/hooks/useAuth.ts`: calls `GET /api/profile`, stores result in React context, exposes `{ user, isLoading }`.": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167888
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326823717
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326833553
+      }
+    ],
+    "Create `src/web/components/Header.tsx`: shows avatar, \"Kindred\" text, and a sign-out button (POST `/auth/logout` then redirect to `/`).": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167905
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326837789
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326847508
+      }
+    ],
+    "Create `src/web/pages/Landing.tsx`:": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167923
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326850398
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326877512
+      }
+    ],
+    "Add Tailwind CSS base styles and the Kindred theme tokens (cream, ink, forest green, muted orange) in `src/web/index.css`.": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167940
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326881291
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326894077
+      }
+    ],
+    "Verify: `npm run build` produces `dist/`, `npx wrangler dev` serves the React app at `/`, and clicking sign-in starts the OAuth flow.": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323167963
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326897364
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326911035
+      }
+    ],
+    "Manually run the full OAuth flow on `localhost:8787`:": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323168008
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326914182
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326934746
+      }
+    ],
+    "Record any failures and fix them before moving to Spec B.": [
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796323168033
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326938172
+      },
+      {
+        "executionId": "9b0e0a79-a8b9-4e04-bcc2-244d5403da63",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796326941804
+      }
+    ]
+  }
+}

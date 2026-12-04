@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Typecheck on save",
+      "trigger": "PostFileSave",
+      "description": "Regenerates wrangler binding types and runs TypeScript compiler after any src ts/tsx save. Errors are reported back to the agent.",
+      "matcher": "src/.*\\.(ts|tsx)$",
+      "action": {
+        "type": "command",
+        "command": "cd /home/moyohussein/projects/kindred && npx wrangler types 2>&1 && npx tsc --noEmit 2>&1",
+        "timeout": 60
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Test on logic change",
+      "trigger": "PostFileSave",
+      "description": "Runs the Vitest test suite whenever a lib file changes. Failures are reported back to the agent.",
+      "matcher": "src/worker/lib/.*\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "cd /home/moyohussein/projects/kindred && npx vitest run 2>&1",
+        "timeout": 90
+      }
+    }
+  ]
+}

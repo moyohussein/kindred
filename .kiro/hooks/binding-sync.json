@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Binding sync",
+      "trigger": "PostFileSave",
+      "description": "Regenerates wrangler types and checks that every binding used in src/worker matches a declaration in wrangler.jsonc.",
+      "matcher": "wrangler\\.jsonc$",
+      "action": {
+        "type": "command",
+        "command": "cd /home/moyohussein/projects/kindred && npx wrangler types 2>&1 && grep -rn 'env\\.' src/worker/ --include='*.ts' | grep -oP 'env\\.\\K[A-Z_]+' | sort -u > /tmp/used_bindings.txt && grep -oP '\"binding\":\\s*\"\\K[^\"]+' wrangler.jsonc | sort -u > /tmp/declared_bindings.txt && diff /tmp/declared_bindings.txt /tmp/used_bindings.txt && echo \"Bindings OK\" || echo \"WARNING: binding mismatch — check used vs declared bindings above\"",
+        "timeout": 30
+      }
+    }
+  ]
+}

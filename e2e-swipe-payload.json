@@ -1,0 +1,20 @@
+{
+  "issue": {
+    "id": "MDU6SXNzdWUyMDAwMDAwMDI",
+    "githubId": 2002,
+    "title": "E2E Test: Spec C Swipe Verification",
+    "url": "https://github.com/test/repo/issues/2002",
+    "repoFullName": "test/repo",
+    "repoStars": 100,
+    "language": "TypeScript",
+    "labels": ["good first issue"],
+    "bodyExcerpt": "E2E test for Spec C",
+    "commentCount": 3,
+    "assigned": false,
+    "createdAt": "2026-11-01T00:00:00Z",
+    "updatedAt": "2026-11-15T00:00:00Z",
+    "badges": [],
+    "score": 50
+  },
+  "direction": "right"
+}

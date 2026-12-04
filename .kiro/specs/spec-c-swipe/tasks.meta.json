@@ -1,0 +1,279 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "Confirm `migrations/0001_init.sql` contains the `swipes` and `matches` tables and the `idx_swipes_user_time` index as defined in design.md.": [
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796335169706
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796335484458
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796335507792
+      }
+    ],
+    "Run `npx wrangler d1 migrations apply kindred` locally and verify the tables exist.": [
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796335169753
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796335511575
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796359796012
+      }
+    ],
+    "Add a `IssueCardSchema` zod object to `src/worker/lib/validation.ts` (or inline in swipes route) that mirrors `IssueCard` from shared types — used to validate the POST body.": [
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796335169789
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796359801088
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796359837185
+      }
+    ],
+    "Implement `src/worker/routes/swipes.ts`:": [
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796335169825
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796359840827
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796360035996
+      }
+    ],
+    "Mount in `src/worker/index.ts`.": [
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796335169854
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796360040060
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796366712292
+      }
+    ],
+    "Manual test: POST a swipe, then GET `/api/issues` with the same lang — the swiped issue is absent.": [
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796335169898
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796366771303
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796371926749
+      }
+    ],
+    "Create `src/web/components/Badge.tsx`:": [
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796335169950
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796371933688
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796373491121
+      }
+    ],
+    "Create `src/web/components/IssueCard.tsx`:": [
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796335169988
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796373500643
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796374910300
+      }
+    ],
+    "Create `src/web/components/SwipeDeck.tsx`:": [
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796335170024
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796374913935
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796375606287
+      }
+    ],
+    "Add Save, Pass, and Undo (↩️) buttons below the card deck:": [
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796335170056
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796375616086
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796376144587
+      }
+    ],
+    "Add a `useEffect` keyboard listener on the Swipe page for `ArrowRight`, `ArrowLeft`, and `Z` keys.": [
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796335170087
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796376152803
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796376161417
+      }
+    ],
+    "Add an ARIA live region (`aria-live=\"polite\"`) that announces: \"Saved {issue.title}\" or \"Skipped  {issue.title}\" after each swipe.": [
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796335170113
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796376165313
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796376172506
+      }
+    ],
+    "Create `src/web/hooks/useIssues.ts`:": [
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796335170157
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796376176160
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796376252976
+      }
+    ],
+    "Implement `src/web/pages/Swipe.tsx`:": [
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796335170205
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796376258420
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796377242379
+      }
+    ],
+    "Create `src/web/components/EmptyState.tsx`: \"You have reviewed the current recommendations. Try another language or check back later.\" with a language picker (simple `<select>` or button group for TypeScript/Python/JavaScript/Go/Rust).": [
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796335170241
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796377245303
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796377251973
+      }
+    ],
+    "With `npx wrangler dev` and a signed-in session:": [
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796335170272
+      },
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796377260490
+      }
+    ],
+    "`npx vitest run` — all tests still pass.": [
+      {
+        "executionId": "5492ee47-5c40-4291-8fca-12e42b44f967",
+        "chatSessionId": "sess_8b6df93c-be22-4aec-961b-8c43b0d8fbd8",
+        "timestamp": 1796335170312
+      }
+    ]
+  }
+}

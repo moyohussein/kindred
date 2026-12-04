@@ -1,0 +1,8 @@
+# Copy this file to .dev.vars and fill in your values
+# Generate SESSION_SECRET: openssl rand -base64 32
+SESSION_SECRET=your-random-secret-here-at-least-32-bytes
+
+# Create a GitHub OAuth App at https://github.com/settings/developers
+# Callback URL: http://localhost:8787/auth/callback
+GITHUB_CLIENT_ID=your-github-client-id
+GITHUB_CLIENT_SECRET=your-github-client-secret

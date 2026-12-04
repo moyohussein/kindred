@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Spec sync check",
+      "trigger": "PostTaskExec",
+      "description": "After each task completes, checks that the implementation matches the spec requirements and flags any drift.",
+      "action": {
+        "type": "agent",
+        "prompt": "A spec task was just completed. Review the implemented code for the task that was just finished and check whether the behavior still matches all MUST/SHALL requirements in the corresponding requirements.md file. List any requirements that appear unmet or partially met, and flag any implementation that contradicts a steering file rule (no Node APIs, no module-level state, no any types, no token exposure). If everything is aligned, confirm with \"Spec sync: OK\"."
+      }
+    }
+  ]
+}
