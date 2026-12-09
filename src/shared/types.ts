@@ -21,6 +21,34 @@ export interface SessionData {
 
 export type Badge = 'ghost' | 'cursed' | 'fresh';
 
+export type ScoreSignalKey =
+  | 'language'
+  | 'good_first_issue'
+  | 'recent_activity'
+  | 'unassigned'
+  | 'description';
+
+/** One rule that contributes to a card's profile fit. */
+export interface ScoreSignal {
+  key: ScoreSignalKey;
+  /** Short human explanation, used verbatim in the UI. */
+  label: string;
+  points: number;
+  max: number;
+}
+
+/**
+ * The arithmetic behind `IssueCard.score`, returned so the UI can explain a
+ * match instead of re-deriving the rules on its own.
+ */
+export interface ScoreBreakdown {
+  /** Sum of the signals, capped at 100. */
+  total: number;
+  /** True when the raw sum exceeded 100 and was capped. */
+  capped: boolean;
+  signals: ScoreSignal[];
+}
+
 export interface IssueCard {
   id: string;
   githubId: number;
@@ -37,6 +65,8 @@ export interface IssueCard {
   updatedAt: string;
   badges: Badge[];
   score: number;
+  /** Absent on snapshots saved before the breakdown existed. */
+  scoreBreakdown?: ScoreBreakdown | undefined;
 }
 
 export interface Match {
@@ -46,13 +76,232 @@ export interface Match {
   savedAt: number;
 }
 
+export interface GitHubAccountDetails {
+  publicRepos: number;
+  followers: number;
+  following: number;
+  /** ISO date the GitHub account was created. */
+  memberSince: string;
+}
+
+export interface ProfileStats {
+  saved: number;
+  tracked: number;
+  inProgress: number;
+  merged: number;
+  skipped: number;
+}
+
 export interface ProfileResponse {
   login: string;
   avatarUrl: string;
   languages: Language[];
+  /** Absent when GitHub could not be reached; the page omits the block. */
+  account?: GitHubAccountDetails | null;
+  stats?: ProfileStats | undefined;
 }
 
 export interface IssuesResponse {
   issues: IssueCard[];
   nextPage: number | null;
+  page: PageInfo;
+}
+
+/** Paging metadata shared by every list endpoint. */
+export interface PageInfo {
+  limit: number;
+  offset: number;
+  /** Rows available in total for the current filter, when the source knows it. */
+  total: number | null;
+  /** Offset to request next, or null when this is the last page. */
+  nextOffset: number | null;
+}
+
+export interface MatchesResponse {
+  matches: Match[];
+  page: PageInfo;
+  /** Languages present in the whole shortlist, for the filter picker. */
+  facets?: { languages: Array<{ name: string; count: number }> };
+}
+
+export interface SkippedResponse {
+  skipped: SkippedIssue[];
+  page: PageInfo;
+}
+
+export interface ContributionsResponse {
+  contributions: Contribution[];
+  page: PageInfo;
+}
+
+/** Contribution lifecycle, per KINDRED-PRODUCT-SPEC.md 6.5. */
+export type ContributionStatus =
+  | 'saved'
+  | 'exploring'
+  | 'in_progress'
+  | 'pr_submitted'
+  | 'merged'
+  | 'not_pursuing';
+
+export interface Contribution {
+  issue: IssueCard;
+  status: ContributionStatus;
+  notes: string | null;
+  pullRequestUrl: string | null;
+  startedAt: number;
+  updatedAt: number;
+  completedAt: number | null;
+  /** Checklist progress, included by the tracker list endpoint. */
+  stepsDone?: number | undefined;
+  stepsTotal?: number | undefined;
+}
+
+export interface SkippedIssue {
+  issue: IssueCard;
+  skippedAt: number;
+}
+
+export interface ContributionStep {
+  id: string;
+  title: string;
+  completed: boolean;
+  position: number;
+  updatedAt: number;
+  /** 'plan' when seeded or regenerated, 'user' when the user added it. */
+  source: 'plan' | 'user';
+  /** True when the user renamed a plan step, so regeneration warns first. */
+  edited: boolean;
+}
+
+export interface ContributionPlan {
+  summary: string;
+  generatedAt: number | null;
+  /** 'ai', 'template' or 'saved' — never presented as anything else. */
+  source: string;
+}
+
+export interface ContributionEvent {
+  id: string;
+  eventType: string;
+  fromValue: string | null;
+  toValue: string | null;
+  actor: 'user' | 'github_sync';
+  createdAt: number;
+}
+
+export interface ContributionDetail {
+  contribution: Contribution;
+  steps: ContributionStep[];
+  events: ContributionEvent[];
+  plan: ContributionPlan | null;
+}
+
+
+// Kindred project directory and optional GitHub Projects V2 integration.
+export type ProjectCategory =
+  | 'developer-tools'
+  | 'web'
+  | 'mobile'
+  | 'ai-data'
+  | 'infrastructure'
+  | 'education'
+  | 'community'
+  | 'other'
+
+export interface KindredProject {
+  id: string
+  slug: string
+  ownerLogin: string
+  name: string
+  tagline: string
+  description: string
+  category: ProjectCategory
+  websiteUrl: string | null
+  repoFullName: string
+  repoUrl: string
+  defaultBranch: string
+  primaryLanguage: string | null
+  licenseSpdx: string | null
+  stars: number
+  forks: number
+  openIssues: number
+  topics: string[]
+  skills: string[]
+  contributionTypes: string[]
+  createdAt: number
+  publishedAt: number | null
+  maintainerRole: 'owner' | 'maintainer' | null
+  githubProject: LinkedGitHubProject | null
+}
+
+export interface LinkedGitHubProject {
+  id: string
+  title: string
+  url: string
+  number: number
+}
+
+export interface ProjectRepositoryVerification {
+  id: string
+  nodeId: string
+  name: string
+  fullName: string
+  url: string
+  description: string | null
+  defaultBranch: string
+  language: string | null
+  licenseSpdx: string | null
+  stars: number
+  forks: number
+  openIssues: number
+  topics: string[]
+  ownerLogin: string
+  ownerAvatarUrl: string
+  permission: 'ADMIN' | 'MAINTAIN' | 'WRITE'
+  isArchived: boolean
+  isPrivate: boolean
+}
+
+export interface ProjectIssue {
+  id: string
+  number: number
+  title: string
+  url: string
+  state: 'OPEN' | 'CLOSED'
+  bodyExcerpt: string
+  labels: string[]
+  comments: number
+  updatedAt: string
+  isPullRequest: boolean
+}
+
+export interface GitHubProjectBoard {
+  id: string
+  title: string
+  number: number
+  url: string
+  shortDescription: string | null
+  ownerLogin: string
+  isPublic: boolean
+  isClosed: boolean
+  canUpdate: boolean
+}
+
+export interface GitHubProjectBoardItem {
+  id: string
+  title: string
+  url: string | null
+  repository: string | null
+  number: number | null
+  state: string | null
+  status: string | null
+  contentType: 'Issue' | 'PullRequest' | 'DraftIssue' | 'Other'
+}
+
+export interface GitHubProjectBoardDetail {
+  id: string
+  title: string
+  url: string
+  statusField: { id: string; name: string; options: Array<{ id: string; name: string }> } | null
+  items: GitHubProjectBoardItem[]
 }

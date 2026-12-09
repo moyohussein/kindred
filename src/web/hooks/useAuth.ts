@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect, type ReactNode } from 'react'
+import React, { createContext, useContext, type ReactNode } from 'react'
+import { useProfileQuery } from '../api/queries'
 import type { ProfileResponse } from '../../shared/types'
 
 interface AuthContextValue {
@@ -13,37 +14,23 @@ const AuthContext = createContext<AuthContextValue>({
   refetch: () => undefined,
 })
 
+/**
+ * The signed-in profile. It lives in the React Query cache, so the sidebar,
+ * the Discover feed and the profile page all read one request instead of three.
+ */
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<ProfileResponse | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  const { data, isPending, refetch } = useProfileQuery()
 
-  async function fetchProfile() {
-    setIsLoading(true)
-    try {
-      const res = await fetch('/api/profile')
-      if (res.ok) {
-        const data = (await res.json()) as ProfileResponse
-        setUser(data)
-      } else {
-        setUser(null)
-      }
-    } catch {
-      setUser(null)
-    } finally {
-      setIsLoading(false)
-    }
+  const value: AuthContextValue = {
+    // A failed profile request means "not signed in", not "broken page".
+    user: data ?? null,
+    isLoading: isPending,
+    refetch: () => {
+      void refetch()
+    },
   }
 
-  useEffect(() => {
-    void fetchProfile()
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  return React.createElement(
-    AuthContext.Provider,
-    { value: { user, isLoading, refetch: fetchProfile } },
-    children,
-  )
+  return React.createElement(AuthContext.Provider, { value }, children)
 }
 
 export function useAuth(): AuthContextValue {

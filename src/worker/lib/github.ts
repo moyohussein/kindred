@@ -1,4 +1,4 @@
-import type { GitHubUser, Language } from '../../shared/types'
+import type { GitHubAccountDetails, GitHubUser, Language } from '../../shared/types'
 
 const GH_API = 'https://api.github.com'
 const GH_HEADERS = {
@@ -24,14 +24,23 @@ export class RateLimitError extends Error {
 }
 
 function checkRateLimit(res: Response): void {
-  if (
-    (res.status === 403 || res.status === 429) &&
-    res.headers.get('X-RateLimit-Remaining') === '0'
-  ) {
-    const reset = parseInt(res.headers.get('X-RateLimit-Reset') ?? '0', 10)
-    const retryAfter = Math.max(0, reset - Math.floor(Date.now() / 1000))
-    throw new RateLimitError(retryAfter)
-  }
+  if (res.status !== 403 && res.status !== 429) return
+
+  const retryAfterHeader = res.headers.get('retry-after')
+  const remaining = res.headers.get('X-RateLimit-Remaining')
+  const reset = parseInt(res.headers.get('X-RateLimit-Reset') ?? '0', 10)
+
+  // GitHub answers with 403 for both the primary limit (remaining 0) and the
+  // secondary/abuse limit (a retry-after header, sometimes no remaining count).
+  // Both mean "wait", so neither should surface as an upstream failure.
+  const isRateLimited = remaining === '0' || retryAfterHeader !== null || res.status === 429
+  if (!isRateLimited) return
+
+  const fromHeader = retryAfterHeader === null ? 0 : parseInt(retryAfterHeader, 10)
+  const fromReset = Number.isFinite(reset) ? Math.max(0, reset - Math.floor(Date.now() / 1000)) : 0
+  const retryAfter = Math.max(0, fromHeader || fromReset || 60)
+
+  throw new RateLimitError(retryAfter)
 }
 
 export async function exchangeCode(
@@ -66,6 +75,7 @@ export async function getUser(token: string): Promise<GitHubUser> {
   })
 
   checkRateLimit(res)
+  if (res.status === 401) throw new GitHubAuthError('GitHub rejected the stored token (401)')
   if (!res.ok) throw new Error(`Failed to fetch user: ${res.status}`)
 
   const data = (await res.json()) as { id: number; login: string; avatar_url: string }
@@ -97,6 +107,7 @@ export async function getTopLanguages(
   })
 
   checkRateLimit(res)
+  if (res.status === 401) throw new GitHubAuthError('GitHub rejected the stored token (401)')
   if (!res.ok) throw new Error(`Failed to fetch repos: ${res.status}`)
 
   const repos = (await res.json()) as GitHubRepo[]
@@ -127,6 +138,44 @@ export async function getTopLanguages(
 
   await cache.put(cacheKey, JSON.stringify(sorted), { expirationTtl: 3600 })
   return sorted
+}
+
+export async function getAccountDetails(
+  userId: string,
+  token: string,
+  cache: KVNamespace,
+): Promise<GitHubAccountDetails | null> {
+  const cacheKey = `account:${userId}`
+  const cached = await cache.get<GitHubAccountDetails>(cacheKey, 'json')
+  if (cached) return cached
+
+  try {
+    const res = await fetch(`${GH_API}/user`, {
+      headers: { ...GH_HEADERS, Authorization: `Bearer ${token}` },
+    })
+    checkRateLimit(res)
+    if (!res.ok) return null
+
+    const data = (await res.json()) as {
+      public_repos?: number
+      followers?: number
+      following?: number
+      created_at?: string
+    }
+
+    const details: GitHubAccountDetails = {
+      publicRepos: data.public_repos ?? 0,
+      followers: data.followers ?? 0,
+      following: data.following ?? 0,
+      memberSince: data.created_at ?? '',
+    }
+
+    await cache.put(cacheKey, JSON.stringify(details), { expirationTtl: 3600 })
+    return details
+  } catch {
+    // Supplementary detail: the profile still renders when this fails.
+    return null
+  }
 }
 
 // ─── Feed: search, normalise, strip markdown ─────────────────────────────────
@@ -194,26 +243,42 @@ export function normalizeIssue(raw: GitHubRawIssue, lang: string): IssueCard {
   }
 }
 
+/** Labels the feed can search for, mapped to their GitHub spelling. */
+export const ISSUE_LABELS = {
+  'good-first-issue': 'good first issue',
+  'help-wanted': 'help wanted',
+} as const
+
+export type IssueLabel = keyof typeof ISSUE_LABELS
+
 export async function searchIssues(
   lang: string,
   page: number,
   token: string,
+  labelOverride?: IssueLabel,
 ): Promise<{ items: GitHubRawIssue[]; hasMore: boolean }> {
   // GitHub search API cannot OR qualifiers (422 "logical operators only apply
-  // to text"), so alternate the label by page: odd pages fetch "good first
-  // issue", even pages fetch "help wanted". One search per language per
-  // request, per the subrequest budget.
-  const label = page % 2 === 1 ? 'good first issue' : 'help wanted'
+  // to text"), so the feed alternates the label by page: odd pages fetch "good
+  // first issue", even pages fetch "help wanted". One search per language per
+  // request, per the subrequest budget. Callers that need stable pagination
+  // (the public API) pass the label explicitly.
+  const label = labelOverride
+    ? ISSUE_LABELS[labelOverride]
+    : page % 2 === 1
+      ? 'good first issue'
+      : 'help wanted'
   const q = encodeURIComponent(
     `label:"${label}" language:${lang} type:issue state:open`,
   )
   const url = `${GH_API}/search/issues?q=${q}&per_page=20&page=${page}&sort=updated&order=desc`
 
-  const res = await fetch(url, {
-    headers: { ...GH_HEADERS, Authorization: `Bearer ${token}` },
-  })
+  // An empty token means an unauthenticated search (public API callers), which
+  // GitHub rejects if the header is still sent.
+  const headers = token.length > 0 ? { ...GH_HEADERS, Authorization: `Bearer ${token}` } : GH_HEADERS
+  const res = await fetch(url, { headers })
 
   checkRateLimit(res)
+  if (res.status === 401) throw new GitHubAuthError('GitHub rejected the stored token (401)')
   if (!res.ok) throw new Error(`GitHub search failed: ${res.status}`)
 
   const data = (await res.json()) as GitHubSearchResponse

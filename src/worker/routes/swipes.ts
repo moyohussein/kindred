@@ -1,6 +1,9 @@
 import { Hono } from 'hono'
-import { SwipeBodySchema } from '../lib/validation'
-import type { SessionData } from '../../shared/types'
+import { z } from 'zod'
+import { SwipeBodySchema, IssueCardSchema } from '../lib/validation'
+import { buildPageInfo, pageFromRequest } from '../lib/pagination'
+import { issueSnapshotFilter, readListFilter } from '../lib/list-filter'
+import type { SessionData, SkippedIssue } from '../../shared/types'
 
 type Bindings = {
   DB: D1Database;
@@ -19,6 +22,8 @@ type Variables = {
 
 const swipes = new Hono<{ Bindings: Bindings; Variables: Variables }>()
 
+const IssueIdSchema = z.string().min(1)
+
 // POST /api/swipes — record a swipe, optionally create a match
 swipes.post('/', async (c) => {
   const body = await c.req.json().catch(() => null)
@@ -34,8 +39,8 @@ swipes.post('/', async (c) => {
   // Use db.batch for atomicity
   const ops: D1PreparedStatement[] = [
     c.env.DB.prepare(
-      'INSERT OR IGNORE INTO swipes (user_id, issue_id, direction, created_at) VALUES (?, ?, ?, ?)',
-    ).bind(session.userId, issue.id, direction, now),
+      'INSERT OR IGNORE INTO swipes (user_id, issue_id, direction, created_at, issue_json) VALUES (?, ?, ?, ?, ?)',
+    ).bind(session.userId, issue.id, direction, now, JSON.stringify(issue)),
   ]
 
   if (direction === 'right') {
@@ -52,8 +57,7 @@ swipes.post('/', async (c) => {
 })
 
 // DELETE /api/swipes/last — undo the most recent swipe
-swipes.delete('/last', async (c) => {
-  const session = c.get('session')
+swipes.delete('/last', async (c) => {  const session = c.get('session')
 
   // Find the most recent swipe
   const latest = await c.env.DB.prepare(
@@ -81,6 +85,64 @@ swipes.delete('/last', async (c) => {
   ])
 
   return c.json({ ok: true, issueId })
+})
+
+// GET /api/swipes/skipped — issues passed on, so they can be reconsidered
+swipes.get('/skipped', async (c) => {
+  const session = c.get('session')
+  const { limit, offset } = pageFromRequest(c.req.url)
+  const filter = readListFilter(new URL(c.req.url).searchParams)
+  const { conditions, params } = issueSnapshotFilter('issue_json', filter)
+  const where = ['user_id = ?', 'direction = ?', 'issue_json IS NOT NULL', ...conditions].join(
+    ' AND ',
+  )
+  const bindings = [session.userId, 'left', ...params]
+
+  const totalRow = await c.env.DB.prepare(
+    `SELECT COUNT(*) AS total FROM swipes WHERE ${where}`,
+  )
+    .bind(...bindings)
+    .first<{ total: number }>()
+
+  const { results } = await c.env.DB.prepare(
+    `SELECT issue_id, issue_json, created_at FROM swipes WHERE ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+  )
+    .bind(...bindings, limit, offset)
+    .all<{ issue_id: string; issue_json: string; created_at: number }>()
+
+  const list: SkippedIssue[] = []
+  for (const row of results) {
+    let value: unknown
+    try {
+      value = JSON.parse(row.issue_json)
+    } catch {
+      continue
+    }
+    const parsed = IssueCardSchema.safeParse(value)
+    if (!parsed.success) continue
+    list.push({ issue: parsed.data, skippedAt: row.created_at })
+  }
+
+  return c.json({ skipped: list, page: buildPageInfo(limit, offset, totalRow?.total ?? 0) })
+})
+
+// DELETE /api/swipes/:issueId — restore a skipped issue to the feed
+swipes.delete('/:issueId', async (c) => {
+  const issueId = IssueIdSchema.safeParse(c.req.param('issueId'))
+  if (!issueId.success) {
+    return c.json({ error: 'invalid_input' }, 400)
+  }
+
+  const session = c.get('session')
+
+  // Only a passed issue can be restored; a saved swipe owns a match row.
+  await c.env.DB.prepare(
+    'DELETE FROM swipes WHERE user_id = ? AND issue_id = ? AND direction = ?',
+  )
+    .bind(session.userId, issueId.data, 'left')
+    .run()
+
+  return c.json({ ok: true })
 })
 
 export { swipes }

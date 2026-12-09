@@ -1,7 +1,15 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
-import type { IssueCard, IssuesResponse } from '../../shared/types'
+import { useCallback, useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useSwipeMutation, useUndoMutation } from '../api/mutations'
+import { flattenPages, restoreIssueToFeed, useIssuesQuery } from '../api/queries'
+import { ApiError } from '../api/client'
+import type { IssueCard } from '../../shared/types'
 
 interface UseIssuesOptions {
+  /**
+   * Languages the feed is narrowed to, resolved by the worker: the profile's
+   * top languages for "All", or the single language picked in the filter.
+   */
   languages?: string[]
   onMatchCreated?: (issueId: string) => void
 }
@@ -10,6 +18,8 @@ interface UseIssuesResult {
   queue: IssueCard[]
   isLoading: boolean
   error: string | null
+  /** Seconds until Kindred retries by itself, when GitHub is rate limiting. */
+  rateLimitSeconds: number | null
   loadError: boolean
   recordSwipe: (issue: IssueCard, direction: 'right' | 'left') => void
   undoLast: () => void
@@ -17,150 +27,92 @@ interface UseIssuesResult {
   canUndo: boolean
 }
 
-interface SwipeResponse {
-  ok: boolean
-  matchCreated: boolean
-}
+const SAVE_ERROR = 'We could not save your decision. Your issue has been restored.'
+const UNDO_ERROR = 'We could not undo that decision. Try again.'
 
-export function useIssues({
-  languages = ['TypeScript'],
-  onMatchCreated,
-}: UseIssuesOptions = {}): UseIssuesResult {
-  const [queue, setQueue] = useState<IssueCard[]>([])
-  const [page, setPage] = useState(1)
-  const [hasMore, setHasMore] = useState(true)
-  const [isLoading, setIsLoading] = useState(true)
-  const [isFetching, setIsFetching] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [loadError, setLoadError] = useState(false)
-  const [canUndo, setCanUndo] = useState(false)
-  const fetchingRef = useRef(false)
-  const swipedIds = useRef<Set<string>>(new Set())
-  const lastSwiped = useRef<IssueCard | null>(null)
+/**
+ * The Discover feed: one server-filtered, paginated query (React Query owns the
+ * pages and the cache) plus swipe and undo mutations that update that cache
+ * immediately, so a decision never waits on the network.
+ */
+export function useIssues({ languages = ['TypeScript'], onMatchCreated }: UseIssuesOptions = {}): UseIssuesResult {
+  const queryClient = useQueryClient()
+  const issuesQuery = useIssuesQuery(languages)
+  const swipeMutation = useSwipeMutation()
+  const undoMutation = useUndoMutation()
+
+  const [lastSwiped, setLastSwiped] = useState<IssueCard | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const languagesKey = languages.join(',')
 
-  const fetchPage = useCallback(async (pageNumber: number) => {
-    if (fetchingRef.current) return
-    fetchingRef.current = true
-    setIsFetching(true)
+  const queue = flattenPages(issuesQuery.data, (page) => page.issues)
 
-    try {
-      const langParam = languagesKey.split(',').map((language) => encodeURIComponent(language)).join(',')
-      const response = await fetch(`/api/issues?lang=${langParam}&page=${pageNumber}`)
-      if (!response.ok) throw new Error(`Failed to fetch issues: ${response.status}`)
-
-      const data = await response.json() as IssuesResponse
-      const fresh = data.issues.filter((issue) => !swipedIds.current.has(issue.id))
-      setQueue((previous) => {
-        const existing = new Set(previous.map((issue) => issue.id))
-        return [...previous, ...fresh.filter((issue) => !existing.has(issue.id))]
-      })
-      setHasMore(data.nextPage !== null)
-      if (data.nextPage !== null) setPage(data.nextPage)
-      setError(null)
-      setLoadError(false)
-    } catch (fetchError) {
-      setError(fetchError instanceof Error ? fetchError.message : 'Failed to load issues')
-      setLoadError(true)
-    } finally {
-      fetchingRef.current = false
-      setIsFetching(false)
-      setIsLoading(false)
-    }
+  // Changing the filter starts a new feed, so the undo history for the old one
+  // no longer applies.
+  useEffect(() => {
+    setLastSwiped(null)
+    setActionError(null)
   }, [languagesKey])
 
+  // Keep a few cards ready so a swipe is never followed by a spinner.
+  const { hasNextPage, isFetchingNextPage, fetchNextPage, isError } = issuesQuery
   useEffect(() => {
-    setQueue([])
-    setPage(1)
-    setHasMore(true)
-    setIsLoading(true)
-    setError(null)
-    setLoadError(false)
-    void fetchPage(1)
-  }, [fetchPage])
-
-  useEffect(() => {
-    if (!isLoading && !loadError && queue.length < 5 && hasMore && !isFetching) {
-      void fetchPage(page)
+    if (!isError && hasNextPage && !isFetchingNextPage && queue.length < 5) {
+      void fetchNextPage()
     }
-  }, [fetchPage, hasMore, isFetching, isLoading, loadError, page, queue.length])
+  }, [fetchNextPage, hasNextPage, isError, isFetchingNextPage, queue.length])
 
   const recordSwipe = useCallback((issue: IssueCard, direction: 'right' | 'left') => {
-    setQueue((previous) => previous.filter((item) => item.id !== issue.id))
-    swipedIds.current.add(issue.id)
-    lastSwiped.current = issue
-    setCanUndo(true)
-    setError(null)
-
-    void (async () => {
-      try {
-        const response = await fetch('/api/swipes', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ issue, direction }),
-        })
-        if (!response.ok) throw new Error(`Swipe failed: ${response.status}`)
-
-        const data: unknown = await response.json()
-        if (
-          typeof data !== 'object' ||
-          data === null ||
-          typeof (data as SwipeResponse).ok !== 'boolean' ||
-          typeof (data as SwipeResponse).matchCreated !== 'boolean'
-        ) {
-          throw new Error('Invalid swipe response')
-        }
-        const result = data as SwipeResponse
-        if (result.matchCreated) {
-          onMatchCreated?.(issue.id)
-          window.dispatchEvent(new Event('kindred:matches-updated'))
-        }
-      } catch (swipeError) {
-        swipedIds.current.delete(issue.id)
-        if (lastSwiped.current?.id === issue.id) {
-          lastSwiped.current = null
-          setCanUndo(false)
-        }
-        setQueue((previous) => [issue, ...previous])
-        setError(swipeError instanceof Error ? swipeError.message : 'Failed to record swipe')
-        setLoadError(false)
-      }
-    })()
-  }, [onMatchCreated])
+    setActionError(null)
+    setLastSwiped(issue)
+    swipeMutation.mutate(
+      { issue, direction },
+      {
+        onSuccess: (result) => {
+          if (result.matchCreated) onMatchCreated?.(issue.id)
+        },
+        onError: () => {
+          setLastSwiped(null)
+          setActionError(SAVE_ERROR)
+        },
+      },
+    )
+  }, [onMatchCreated, swipeMutation])
 
   const undoLast = useCallback(() => {
-    const restored = lastSwiped.current
+    const restored = lastSwiped
     if (!restored) return
 
-    void (async () => {
-      try {
-        const response = await fetch('/api/swipes/last', { method: 'DELETE' })
-        if (!response.ok) throw new Error(`Undo failed: ${response.status}`)
-        const data = await response.json() as { ok: boolean; issueId: string | null }
-        if (data.ok && data.issueId === restored.id) {
-          swipedIds.current.delete(restored.id)
-          setQueue((previous) => [restored, ...previous])
-          lastSwiped.current = null
-          setCanUndo(false)
-          window.dispatchEvent(new Event('kindred:matches-updated'))
-        }
-      } catch (undoError) {
-        setError(undoError instanceof Error ? undoError.message : 'Failed to undo swipe')
-        setLoadError(false)
-      }
-    })()
-  }, [])
+    setActionError(null)
+    undoMutation.mutate(undefined, {
+      onSuccess: (result) => {
+        if (result.issueId !== restored.id) return
+        restoreIssueToFeed(queryClient, restored)
+        setLastSwiped(null)
+      },
+      onError: () => setActionError(UNDO_ERROR),
+    })
+  }, [lastSwiped, queryClient, undoMutation])
 
   const reload = useCallback(() => {
-    if (fetchingRef.current) return
-    setQueue([])
-    setPage(1)
-    setHasMore(true)
-    setIsLoading(true)
-    setError(null)
-    setLoadError(false)
-    void fetchPage(1)
-  }, [fetchPage])
+    setActionError(null)
+    void issuesQuery.refetch()
+  }, [issuesQuery])
 
-  return { queue, isLoading: isLoading || (queue.length === 0 && isFetching), error, loadError, recordSwipe, undoLast, reload, canUndo }
+  const queryError = issuesQuery.error
+  const rateLimitSeconds =
+    queryError instanceof ApiError && queryError.status === 429 ? queryError.retryAfter : null
+  const loadError = issuesQuery.isError
+
+  return {
+    queue,
+    isLoading: issuesQuery.isPending,
+    error: actionError ?? (queryError instanceof Error ? queryError.message : null),
+    rateLimitSeconds,
+    loadError,
+    recordSwipe,
+    undoLast,
+    reload,
+    canUndo: lastSwiped !== null && !undoMutation.isPending,
+  }
 }

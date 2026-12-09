@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import type { Match } from '../../shared/types'
+import type { ContributionStatus, Match } from '../../shared/types'
 import { MatchCard } from './MatchCard'
 
 export type BlurbStatus = 'loading' | 'done' | 'error'
@@ -7,11 +7,23 @@ export type BlurbStatus = 'loading' | 'done' | 'error'
 interface MatchListProps {
   matches: Match[]
   blurbStatuses: Record<string, BlurbStatus>
+  trackedStatuses: Record<string, ContributionStatus>
+  /** 'stacked' gives every card the full content width, one per row. */
+  layout?: 'grid' | 'stacked'
   onRemove: (issueId: string) => void
+  onStart?: ((issueId: string) => void) | undefined
   onRetry?: ((issueId: string) => void) | undefined
 }
 
-export function MatchList({ matches, blurbStatuses, onRemove, onRetry }: MatchListProps) {
+export function MatchList({
+  matches,
+  blurbStatuses,
+  trackedStatuses,
+  layout = 'grid',
+  onRemove,
+  onStart,
+  onRetry,
+}: MatchListProps) {
   if (matches.length === 0) {
     return (
       <div className="empty-saved">
@@ -28,13 +40,15 @@ export function MatchList({ matches, blurbStatuses, onRemove, onRetry }: MatchLi
   }
 
   return (
-    <div className="saved-list">
+    <div className={`saved-list${layout === 'stacked' ? ' saved-list-stacked' : ''}`}>
       {matches.map((match) => (
         <MatchCard
           key={match.issue.id}
           match={match}
           blurbStatus={blurbStatuses[match.issue.id] ?? (match.blurb ? 'done' : 'error')}
+          trackedStatus={trackedStatuses[match.issue.id] ?? null}
           onRemove={() => onRemove(match.issue.id)}
+          onStart={onStart !== undefined ? () => onStart(match.issue.id) : undefined}
           onRetry={onRetry !== undefined ? () => onRetry(match.issue.id) : undefined}
         />
       ))}

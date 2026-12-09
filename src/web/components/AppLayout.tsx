@@ -1,38 +1,35 @@
 import type { ReactNode } from 'react'
 import { Header } from './Header'
-import { useAuth } from '../hooks/useAuth'
+import { SiteFooter } from './SiteFooter'
 
 interface AppLayoutProps {
-  section: 'Discover' | 'Saved issues'
+  section: 'Discover' | 'Saved issues' | 'My contributions' | 'Skipped' | 'Profile' | 'Explore projects' | 'My projects' | 'Register project' | 'Project details'
   children: ReactNode
 }
 
 export function AppLayout({ section, children }: AppLayoutProps) {
-  const { user } = useAuth()
-
   return (
     <div className="app-shell">
       <Header />
       <div className="main-shell">
         <header className="topbar">
-          <div className="breadcrumbs">
-            <span>Workspace</span><b>/</b><strong>{section}</strong>
-          </div>
+          <p className="topbar-title">{section}</p>
           <div className="topbar-right">
             {section === 'Discover' && (
               <div className="keyboard-help" aria-label="Keyboard shortcuts">
-                <kbd>←</kbd><kbd>→</kbd><span>decide</span><kbd>Z</kbd><span>undo</span>
-              </div>
-            )}
-            {user && (
-              <div className="top-profile">
-                <img className="avatar" src={user.avatarUrl} alt="" />
-                <span>{user.login}</span>
+                <span className="shortcut">
+                  <kbd>←</kbd><kbd>→</kbd><kbd>Space</kbd><span>Decide</span>
+                </span>
+                <span className="shortcut-divider" aria-hidden="true" />
+                <span className="shortcut">
+                  <kbd>Z</kbd><span>Undo</span>
+                </span>
               </div>
             )}
           </div>
         </header>
         <main className="page-wrap">{children}</main>
+        <SiteFooter variant="app" />
       </div>
     </div>
   )

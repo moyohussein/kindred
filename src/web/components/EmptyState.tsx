@@ -1,3 +1,5 @@
+import { Button } from '@ui-sdk/react/button'
+
 interface EmptyStateProps {
   onLanguageChange?: (lang: string) => void
   languages?: string[]
@@ -21,21 +23,20 @@ export function EmptyState({ onLanguageChange, languages = [], activeLanguage = 
           : 'You have reviewed the current recommendations. Check your saved issues or refresh the feed later.'}
       </p>
       {onLanguageChange && isFiltered && (
-        <button type="button" className="empty-state-action" onClick={() => onLanguageChange('All')}>
+        <Button className="empty-state-action" onClick={() => onLanguageChange('All')}>
           Show all languages
-        </button>
+        </Button>
       )}
       {onLanguageChange && !isFiltered && languages.length > 0 && (
         <div className="flex flex-wrap justify-center gap-2">
           {languages.filter((language) => language !== 'All').map((language) => (
-            <button
-              type="button"
+            <Button
               key={language}
               className="empty-state-action"
               onClick={() => onLanguageChange(language)}
             >
               {language}
-            </button>
+            </Button>
           ))}
         </div>
       )}

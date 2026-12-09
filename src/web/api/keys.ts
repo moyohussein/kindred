@@ -1,0 +1,42 @@
+import type { ListFilter } from './queries'
+import type { ContributionStatus } from '../../shared/types'
+
+/** Stable key fragment for a list filter, so caches do not collide. */
+function filterKey(filter: ListFilter): string {
+  return JSON.stringify({
+    q: filter.q?.trim() ?? '',
+    language: filter.language ?? 'all',
+    status: filter.status ?? 'all',
+  })
+}
+
+/**
+ * Every query key used by the app, in one place so invalidations cannot drift
+ * from the hooks that read the data. List keys start with a base array
+ * (`['matches']`) so one invalidation refreshes every filtered variant.
+ */
+export const queryKeys = {
+  profile: ['profile'] as const,
+  issues: (languages: string[]) => ['issues', [...languages].sort().join(',')] as const,
+  matches: (filter: ListFilter = {}) => ['matches', 'list', filterKey(filter)] as const,
+  /** Header badge only needs the total, not the rows. */
+  matchesCount: ['matches', 'count'] as const,
+  skipped: (filter: ListFilter = {}) => ['skipped', filterKey(filter)] as const,
+  contributions: (filter: ListFilter = {}) => ['contributions', filterKey(filter)] as const,
+  contribution: (issueId: string) => ['contribution', issueId] as const,
+  projectDirectory: (q: string, category: string, language: string) => ['projects', 'directory', q, category, language] as const,
+  projectsMine: ['projects', 'mine'] as const,
+  project: (slug: string) => ['projects', 'detail', slug] as const,
+  projectIssues: (slug: string) => ['projects', 'issues', slug] as const,
+  githubBoards: ['projects', 'github-boards'] as const,
+  githubBoardItems: (slug: string) => ['projects', 'github-board-items', slug] as const,
+
+  // Base keys for invalidating every filtered variant at once.
+  issuesAll: ['issues'] as const,
+  matchesAll: ['matches'] as const,
+  skippedAll: ['skipped'] as const,
+  contributionsAll: ['contributions'] as const,
+  projectsAll: ['projects'] as const,
+}
+
+export type { ContributionStatus }

@@ -1,11 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
-import type { Match } from '../../shared/types'
+import { Link } from 'react-router-dom'
+import { Button } from '@ui-sdk/react/button'
+import { STATUS_LABELS } from '../lib/contributionStatus'
+import type { ContributionStatus, Match } from '../../shared/types'
 import { Badge } from './Badge'
 
 interface MatchCardProps {
   match: Match
   blurbStatus: 'loading' | 'done' | 'error'
+  /** Set when this issue is already tracked as a contribution. */
+  trackedStatus?: ContributionStatus | null | undefined
   onRemove: () => void
+  onStart?: (() => void) | undefined
   onRetry?: (() => void) | undefined
 }
 
@@ -15,35 +20,13 @@ function formatSavedDate(value: number): string {
   return `Saved ${new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(date)}`
 }
 
-export function MatchCard({ match, blurbStatus, onRemove, onRetry }: MatchCardProps) {
-  const [copied, setCopied] = useState(false)
-  const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+export function MatchCard({ match, blurbStatus, trackedStatus, onRemove, onStart, onRetry }: MatchCardProps) {
   const blurb = match.blurb
   const steps = match.steps ?? []
 
-  useEffect(() => {
-    return () => {
-      if (copyTimeoutRef.current !== null) clearTimeout(copyTimeoutRef.current)
-    }
-  }, [])
-
-  const handleCopy = async (): Promise<void> => {
-    if (blurb === null) return
-    const planText = `${blurb}\n\n${steps.map((step, index) => `${index + 1}. ${step}`).join('\n')}`
-    try {
-      await navigator.clipboard.writeText(planText)
-      setCopied(true)
-      if (copyTimeoutRef.current !== null) clearTimeout(copyTimeoutRef.current)
-      copyTimeoutRef.current = setTimeout(() => setCopied(false), 2000)
-    } catch {
-      setCopied(false)
-    }
-  }
-
   return (
     <article className="match-card">
-      <button
-        type="button"
+      <Button
         onClick={onRemove}
         aria-label={`Remove ${match.issue.repoFullName} from saved issues`}
         className="remove-match"
@@ -51,58 +34,61 @@ export function MatchCard({ match, blurbStatus, onRemove, onRetry }: MatchCardPr
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
           <path d="m6 6 12 12M18 6 6 18" />
         </svg>
-      </button>
+      </Button>
 
       <div className="match-card-top">
         <span>{match.issue.repoFullName}</span>
         <span aria-hidden="true">·</span>
         <span>{formatSavedDate(match.savedAt)}</span>
+        <span className="match-score" title="Profile fit score">{match.issue.score}</span>
       </div>
 
-      <h2>{match.issue.title}</h2>
+      <div className="match-card-main">
+        <h2>{match.issue.title}</h2>
 
-      <div className="match-badges">
-        <span className="tag tag-language">{match.issue.language}</span>
-        {match.issue.badges.map((badge) => <Badge key={badge} type={badge} />)}
-      </div>
+        <div className="match-badges">
+          <span className="tag tag-language">{match.issue.language}</span>
+          {match.issue.badges.map((badge) => <Badge key={badge} type={badge} />)}
+        </div>
 
-      <div className="match-plan">
-        <div className="match-plan-label">Contribution plan</div>
-        {blurbStatus === 'loading' ? (
-          <div className="plan-loading" role="status" aria-label="Generating contribution plan" aria-live="polite">
-            <span className="skeleton-line" />
-            <span className="skeleton-line" />
-            <span className="skeleton-line" />
-          </div>
-        ) : blurb !== null ? (
-          <>
-            {blurbStatus === 'error' && <p className="plan-status">A saved starter plan is shown. The latest plan refresh did not complete.</p>}
-            <p className="match-plan-copy">{blurb}</p>
-            {steps.length > 0 && (
-              <ol className="match-steps">
-                {steps.map((step, index) => <li key={`${match.issue.id}-${step}`}>{step}</li>)}
-              </ol>
-            )}
-          </>
-        ) : (
-          <>
-            <p className="plan-status error">A contribution plan is not available yet.</p>
-            {onRetry !== undefined && (
-              <button type="button" onClick={onRetry} className="small-action primary">
-                Try generating again
-              </button>
-            )}
-          </>
+        {/* Only states the user can act on are shown here; a ready plan is the
+            normal case, so it does not get a line of its own. */}
+        {trackedStatus !== undefined && trackedStatus !== null ? (
+          <p className="match-plan-status is-tracked">
+            In your workspace · {STATUS_LABELS[trackedStatus]}
+          </p>
+        ) : blurbStatus === 'loading' ? (
+          <p className="match-plan-status is-loading" aria-live="polite">
+            Generating a contribution plan…
+          </p>
+        ) : blurb === null ? (
+          <p className="match-plan-status is-error" aria-live="polite">
+            No plan yet
+          </p>
+        ) : null}
+
+        {blurb === null && blurbStatus === 'error' && onRetry !== undefined && (
+          <Button onClick={onRetry} className="small-action plan-retry">
+            Try generating again
+          </Button>
         )}
       </div>
 
       <div className="match-actions">
-        <button type="button" onClick={() => void handleCopy()} disabled={blurb === null} className="small-action primary">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" />
-          </svg>
-          {copied ? 'Copied' : 'Copy plan'}
-        </button>
+        {trackedStatus !== undefined && trackedStatus !== null ? (
+          <Link
+            to={`/contributions/${encodeURIComponent(match.issue.id)}`}
+            className="small-action primary"
+          >
+            Open workspace
+          </Link>
+        ) : (
+          onStart !== undefined && (
+            <Button onClick={onStart} className="small-action primary">
+              Start exploring
+            </Button>
+          )
+        )}
         <a href={match.issue.url} target="_blank" rel="noopener noreferrer" className="small-action">
           View on GitHub <span aria-hidden="true">↗</span>
         </a>

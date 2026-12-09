@@ -1,69 +1,57 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Button } from '@ui-sdk/react/button'
+import { Input } from '@ui-sdk/react/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ui-sdk/react/select'
 import { AppLayout } from '../components/AppLayout'
 import { MatchList, type BlurbStatus } from '../components/MatchList'
 import { useBlurbStatus } from '../context/BlurbStatusContext'
-import type { Match } from '../../shared/types'
-
-interface MatchesResponse {
-  matches: Match[]
-}
-
-interface ErrorResponse {
-  error: string
-}
-
-function isErrorResponse(value: unknown): value is ErrorResponse {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'error' in value &&
-    typeof (value as ErrorResponse).error === 'string'
-  )
-}
+import { useMatchesQuery, useContributionsQuery, flattenPages } from '../api/queries'
+import { useDeleteMatchMutation, useStartContributionMutation } from '../api/mutations'
+import { useDebouncedValue } from '../hooks/useDebouncedValue'
+import type { ContributionStatus } from '../../shared/types'
 
 export function Matches() {
-  const { blurbStatuses, blurbData, startBlurb } = useBlurbStatus()
-  const [matches, setMatches] = useState<Match[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [fetchError, setFetchError] = useState(false)
+  const { blurbStatuses, startBlurb } = useBlurbStatus()
+  const navigate = useNavigate()
   const [removeError, setRemoveError] = useState(false)
+  const [startError, setStartError] = useState(false)
+  const [query, setQuery] = useState('')
+  const [languageFilter, setLanguageFilter] = useState('all')
 
-  useEffect(() => {
-    let cancelled = false
+  // The worker owns search and language filtering, so they apply to the whole
+  // shortlist rather than to the page that happens to be loaded.
+  const debouncedQuery = useDebouncedValue(query, 300)
+  const matchesQuery = useMatchesQuery({
+    q: debouncedQuery,
+    language: languageFilter,
+  })
+  const contributionsQuery = useContributionsQuery()
+  const deleteMatch = useDeleteMatchMutation()
+  const startContribution = useStartContributionMutation()
 
-    async function load() {
-      try {
-        const res = await fetch('/api/matches')
-        if (!res.ok) throw new Error(`matches request failed with status ${res.status}`)
-        const data: unknown = await res.json()
-        if (
-          typeof data !== 'object' ||
-          data === null ||
-          !Array.isArray((data as MatchesResponse).matches)
-        ) {
-          throw new Error('invalid matches response')
-        }
-        const list = (data as MatchesResponse).matches as Match[]
-        if (cancelled) return
-        setMatches(list)
-        setFetchError(false)
-      } catch {
-        if (cancelled) return
-        setFetchError(true)
-      } finally {
-        if (!cancelled) setIsLoading(false)
-      }
+  const matches = flattenPages(matchesQuery.data, (page) => page.matches)
+  const firstPage = matchesQuery.data?.pages[0]
+  const totalSaved = firstPage?.page?.total ?? matches.length
+  const languages = firstPage?.facets?.languages ?? []
+  const hasFilter = debouncedQuery.trim().length > 0 || languageFilter !== 'all'
+
+  const tracked = useMemo(() => {
+    const map: Record<string, ContributionStatus> = {}
+    for (const item of flattenPages(contributionsQuery.data, (page) => page.contributions)) {
+      map[item.issue.id] = item.status
     }
+    return map
+  }, [contributionsQuery.data])
 
-    void load()
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  // Trigger blurb generation for server-loaded matches that have no blurb yet
-  // and no status in the shared context (statuses started by a right swipe on
-  // the Swipe page must not be re-POSTed here).
+  // Trigger plan generation for saved issues that have no blurb yet and no
+  // status in the shared context (a swipe-started blurb must not be re-POSTed).
   useEffect(() => {
     for (const match of matches) {
       if (match.blurb === null && blurbStatuses[match.issue.id] === undefined) {
@@ -72,35 +60,11 @@ export function Matches() {
     }
   }, [matches, blurbStatuses, startBlurb])
 
-  // When blurbs generated via the shared context arrive, merge them into the
-  // local matches state so the cards render them. Also runs when `matches`
-  // loads, so a blurb that resolved BEFORE navigating to this page is merged
-  // on mount rather than leaving the card in a stuck state.
-  useEffect(() => {
-    const needsMerge = matches.some(
-      (m) => m.blurb === null && blurbData[m.issue.id] !== undefined,
-    )
-    if (!needsMerge) return
-    setMatches((prev) =>
-      prev.map((m) => {
-        const data = blurbData[m.issue.id]
-        if (m.blurb === null && data !== undefined) {
-          return { ...m, blurb: data.blurb, steps: data.steps }
-        }
-        return m
-      }),
-    )
-  }, [matches, blurbData])
-
   const effectiveStatuses = useMemo(() => {
     const map: Record<string, BlurbStatus> = {}
     for (const match of matches) {
       const contextStatus = blurbStatuses[match.issue.id]
-      if (contextStatus !== undefined) {
-        map[match.issue.id] = contextStatus
-      } else {
-        map[match.issue.id] = match.blurb !== null ? 'done' : 'loading'
-      }
+      map[match.issue.id] = contextStatus ?? (match.blurb !== null ? 'done' : 'loading')
     }
     return map
   }, [matches, blurbStatuses])
@@ -118,50 +82,45 @@ export function Matches() {
   const handleRemove = useCallback(
     (issueId: string) => {
       setRemoveError(false)
-      const removed = matches.find((m) => m.issue.id === issueId)
-      setMatches((prev) => prev.filter((m) => m.issue.id !== issueId))
-
-      fetch(`/api/matches/${encodeURIComponent(issueId)}`, { method: 'DELETE' })
-        .then(async (res) => {
-          if (!res.ok) {
-            let reason = `delete failed with status ${res.status}`
-            try {
-              const data: unknown = await res.json()
-              if (isErrorResponse(data)) reason = data.error
-            } catch {
-              // no body — keep the status-based reason
-            }
-            throw new Error(reason)
-          }
-        })
-        .then(() => {
-          window.dispatchEvent(new Event('kindred:matches-updated'))
-        })
-        .catch(() => {
-          if (removed !== undefined) {
-            setMatches((prev) => [removed, ...prev])
-          }
-          setRemoveError(true)
-        })
+      deleteMatch.mutate(issueId, {
+        onError: () => setRemoveError(true),
+      })
     },
-    [matches],
+    [deleteMatch],
   )
+
+  const handleStart = useCallback(
+    (issueId: string) => {
+      setStartError(false)
+      void startContribution
+        .mutateAsync(issueId)
+        .then(() => navigate(`/contributions/${encodeURIComponent(issueId)}`))
+        .catch(() => setStartError(true))
+    },
+    [navigate, startContribution],
+  )
+
+  const loadFailed = matchesQuery.isError && matches.length === 0
+  const isLoading = matchesQuery.isPending
 
   return (
     <AppLayout section="Saved issues">
       {removeError && (
         <div role="alert" className="alert-banner">Could not remove this issue. It has been restored to your list.</div>
       )}
+      {startError && (
+        <div role="alert" className="alert-banner">Could not start this contribution. Please try again.</div>
+      )}
 
       <section className="saved-intro">
         <div>
           <p className="overline">YOUR SHORTLIST</p>
           <h1>Saved issues</h1>
-          <p>Keep track of the open-source work you want to take further. Each issue includes a practical contribution plan.</p>
+          <p>Issues you kept to come back to. Start exploring one to open its plan and checklist in your workspace.</p>
         </div>
         <div className="saved-stat">
-          <strong>{String(matches.length).padStart(2, '0')}</strong>
-          <span>{matches.length === 1 ? 'issue saved' : 'issues saved'}</span>
+          <strong>{String(totalSaved).padStart(2, '0')}</strong>
+          <span>{totalSaved === 1 ? 'issue saved' : 'issues saved'}</span>
         </div>
       </section>
 
@@ -170,22 +129,124 @@ export function Matches() {
           <span className="loading-mark" aria-hidden="true" />
           <p>Loading your saved issues…</p>
         </div>
-      ) : fetchError ? (
+      ) : loadFailed ? (
         <div className="empty-state" role="alert">
           <span className="empty-icon" aria-hidden="true">!</span>
           <h2>Your saved issues could not load.</h2>
           <p>Check your connection and try again.</p>
-          <button type="button" className="empty-state-action" onClick={() => window.location.reload()}>
+          <Button className="empty-state-action" onClick={() => void matchesQuery.refetch()}>
             Try again
-          </button>
+          </Button>
         </div>
-      ) : (
+      ) : totalSaved === 0 && !hasFilter ? (
         <MatchList
           matches={matches}
           blurbStatuses={effectiveStatuses}
+          trackedStatuses={tracked}
           onRemove={handleRemove}
+          onStart={handleStart}
           onRetry={handleRetryBlurb}
         />
+      ) : (
+        <>
+          <section className="first-steps" aria-labelledby="first-steps-heading">
+            <div className="first-steps-intro">
+              <h2 id="first-steps-heading">The first three moves</h2>
+              <p>They work for almost any issue. Your workspace keeps a per-issue checklist once you start.</p>
+            </div>
+            <ol className="first-steps-list">
+              <li>
+                <span className="first-steps-number" aria-hidden="true">1</span>
+                <span>Read the issue and its discussion, including any linked pull request.</span>
+              </li>
+              <li>
+                <span className="first-steps-number" aria-hidden="true">2</span>
+                <span>Fork the repository and run its test suite locally before changing anything.</span>
+              </li>
+              <li>
+                <span className="first-steps-number" aria-hidden="true">3</span>
+                <span>Find the test or component closest to the change, and follow its pattern.</span>
+              </li>
+            </ol>
+          </section>
+
+          <div className="tracker-toolbar">
+            <div className="tracker-search">
+              <Input
+                type="search"
+                aria-label="Search saved issues"
+                placeholder="Search by issue, repository or language…"
+                value={query}
+                onValueChange={setQuery}
+              />
+            </div>
+            {languages.length > 1 && (
+              <Select
+                items={[
+                  { value: 'all', label: 'All languages' },
+                  ...languages.map((item) => ({
+                    value: item.name,
+                    label: `${item.name} (${item.count})`,
+                  })),
+                ]}
+                value={languageFilter}
+                onValueChange={(next) => setLanguageFilter(typeof next === 'string' ? next : 'all')}
+              >
+                <SelectTrigger className="status-select saved-language-filter" aria-label="Filter by language">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent />
+              </Select>
+            )}
+          </div>
+
+          {matches.length === 0 ? (
+            <div className="empty-saved">
+              <span className="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="10.8" cy="10.8" r="6.8" />
+                  <path d="m16 16 4.5 4.5" />
+                </svg>
+              </span>
+              <h2>No saved issues match that filter.</h2>
+              <p>
+                {query.trim().length > 0
+                  ? `Nothing matched “${query.trim()}”. Try a different search or language.`
+                  : 'Try a different language to see the rest of your shortlist.'}
+              </p>
+              <Button
+                className="empty-state-action"
+                onClick={() => { setQuery(''); setLanguageFilter('all') }}
+              >
+                Clear filters
+              </Button>
+            </div>
+          ) : (
+            <MatchList
+              matches={matches}
+              blurbStatuses={effectiveStatuses}
+              trackedStatuses={tracked}
+              layout="stacked"
+              onRemove={handleRemove}
+              onStart={handleStart}
+              onRetry={handleRetryBlurb}
+            />
+          )}
+
+          {matchesQuery.hasNextPage && (
+            <div className="load-more">
+              <Button
+                className="load-more-button"
+                disabled={matchesQuery.isFetchingNextPage}
+                onClick={() => void matchesQuery.fetchNextPage()}
+              >
+                {matchesQuery.isFetchingNextPage
+                  ? 'Loading…'
+                  : `Load more (${matches.length} of ${totalSaved})`}
+              </Button>
+            </div>
+          )}
+        </>
       )}
     </AppLayout>
   )

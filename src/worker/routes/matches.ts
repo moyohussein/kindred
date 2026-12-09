@@ -3,6 +3,8 @@ import { z } from 'zod'
 import { IssueCardSchema } from '../lib/validation'
 import { generateBlurb } from '../lib/ai'
 import { getTopLanguages } from '../lib/github'
+import { buildPageInfo, pageFromRequest } from '../lib/pagination'
+import { issueSnapshotFilter, readListFilter } from '../lib/list-filter'
 import type { IssueCard, Match, SessionData } from '../../shared/types'
 
 type Bindings = {
@@ -98,15 +100,40 @@ matches.post('/:issueId/blurb', async (c) => {
   return c.json({ blurb: result.blurb, steps: result.steps })
 })
 
-// GET / — list saved matches, newest first
+// GET / — saved matches, newest first, page by page
 matches.get('/', async (c) => {
   const session = c.get('session')
+  const { limit, offset } = pageFromRequest(c.req.url)
+  const filter = readListFilter(new URL(c.req.url).searchParams)
+  const { conditions, params } = issueSnapshotFilter('issue_json', filter)
+  const where = ['user_id = ?', ...conditions].join(' AND ')
+  const bindings = [session.userId, ...params]
+
+  const totalRow = await c.env.DB.prepare(
+    `SELECT COUNT(*) AS total FROM matches WHERE ${where}`,
+  )
+    .bind(...bindings)
+    .first<{ total: number }>()
 
   const { results } = await c.env.DB.prepare(
-    'SELECT issue_json, blurb, steps_json, saved_at FROM matches WHERE user_id = ? ORDER BY saved_at DESC',
+    `SELECT issue_json, blurb, steps_json, saved_at FROM matches WHERE ${where} ORDER BY saved_at DESC LIMIT ? OFFSET ?`,
+  )
+    .bind(...bindings, limit, offset)
+    .all<MatchRow>()
+
+  // The language picker is built from the whole shortlist, not from the rows
+  // on this page, so filtering stays a backend concern.
+  const facetRows = await c.env.DB.prepare(
+    `SELECT json_extract(issue_json, '$.language') AS language, COUNT(*) AS count
+       FROM matches WHERE user_id = ?
+      GROUP BY language ORDER BY count DESC`,
   )
     .bind(session.userId)
-    .all<MatchRow>()
+    .all<{ language: string | null; count: number }>()
+
+  const languages = facetRows.results
+    .filter((row): row is { language: string; count: number } => typeof row.language === 'string')
+    .map((row) => ({ name: row.language, count: row.count }))
 
   const list: Match[] = []
   for (const row of results) {
@@ -120,7 +147,11 @@ matches.get('/', async (c) => {
     })
   }
 
-  return c.json({ matches: list })
+  return c.json({
+    matches: list,
+    page: buildPageInfo(limit, offset, totalRow?.total ?? 0),
+    facets: { languages },
+  })
 })
 
 // DELETE /:issueId — remove a match (never the swipe row)

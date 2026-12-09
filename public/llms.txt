@@ -1,0 +1,131 @@
+# Kindred — public issue API
+
+Kindred helps developers find open-source issues that are worth contributing to.
+
+This document describes the **public, read-only** endpoint. It needs no
+authentication, returns no personal data, and is safe to call from an agent,
+a script or a browser. There is also a human app at https://kindred.aqmhussein.workers.dev;
+it is not required to use this API.
+
+Base URL: `https://kindred.aqmhussein.workers.dev`
+
+---
+
+## GET /public/issues
+
+Returns one page of open GitHub issues, filtered by language and label, with a
+deterministic score and the rules behind it.
+
+### Query parameters
+
+| Name | Required | Values | Notes |
+| --- | --- | --- | --- |
+| `lang` | yes | 1–3 comma-separated language names, e.g. `TypeScript` or `TypeScript,Python` | Searched with GitHub's `language:` qualifier. Most important first. |
+| `label` | no | `good-first-issue` (default) or `help-wanted` | Pinned per request, so paging is stable. |
+| `page` | no | `1`–`5` (default `1`) | Rows per page: 20. Deeper pages are refused. |
+| `profile` | no | 1–3 comma-separated languages | Languages to rank against. Omit when you have no profile (see *Score*). |
+
+### Example
+
+```
+curl 'https://kindred.aqmhussein.workers.dev/public/issues?lang=Rust,Go&label=good-first-issue&page=1'
+```
+
+### Response
+
+```jsonc
+{
+  "issues": [
+    {
+      "id": "I_kwDOAmrPB88AAAABll60bQ",
+      "githubId": 306,
+      "title": "Add `octal`, `hex`, and `binary` formatting functions",
+      "url": "https://github.com/jfecher/ante/issues/306",  // canonical link, always present
+      "repoFullName": "jfecher/ante",
+      "repoStars": 0,                     // 0: GitHub search omits star counts
+      "language": "Rust",
+      "labels": ["good first issue", "library feature"],
+      "bodyExcerpt": "We should have functions to format integers …",  // plain text, ≤ 400 chars
+      "commentCount": 1,
+      "assigned": false,
+      "createdAt": "2026-12-05T21:21:54Z",
+      "updatedAt": "2026-12-07T10:13:57Z",
+      "badges": ["fresh"],                // ghost | cursed | fresh, see below
+      "score": 60,
+      "scoreBreakdown": {
+        "total": 60,
+        "capped": false,
+        "signals": [
+          { "key": "language",        "label": "Language not weighed (no profile supplied)", "points": 0,  "max": 0  },
+          { "key": "good_first_issue","label": "Marked as a good first issue",               "points": 20, "max": 20 },
+          { "key": "recent_activity", "label": "Updated 1 days ago",                          "points": 20, "max": 20 },
+          { "key": "unassigned",      "label": "No contributor is assigned",                   "points": 10, "max": 10 },
+          { "key": "description",     "label": "Description has enough detail",               "points": 10, "max": 10 }
+        ]
+      }
+    }
+  ],
+  "nextPage": 2,                          // null on the last page, or at page 5
+  "page": { "limit": 20, "offset": 0, "total": null, "nextOffset": 20 },
+  "query": { "langs": ["Rust", "Go"], "page": 1, "label": "good-first-issue", "profile": null, "rankedWithLanguageFit": false },
+  "source": "GitHub search, read-only"
+}
+```
+
+### Score
+
+`score` is **profile fit**, from a fixed rule set — not a difficulty rating and
+not a prediction that a pull request would be merged.
+
+| Rule | Points |
+| --- | --- |
+| Language is your 1st / 2nd / 3rd language | 40 / 26 / 13 |
+| Labelled `good first issue` | 20 |
+| Updated within 30 days (decays linearly to 0 at 180 days) | 20 → 0 |
+| No contributor assigned | 10 |
+| Description longer than 100 characters | 10 |
+
+- With `profile`, the maximum is 100 and the language rule participates.
+- Without `profile`, the language rule is dropped (0/0) and the maximum is **60**.
+  This is deliberate: every searched issue already matches the language filter, so
+  keeping the rule would give every row the same full score.
+- `scoreBreakdown.signals` explains each point value; it is the same arithmetic the
+  score uses, so you can quote it or re-rank on your own terms.
+- Order within a page: score (desc), then fewest comments, then most recently updated.
+
+### Badges
+
+| Badge | Meaning |
+| --- | --- |
+| `ghost` | No activity for more than 90 days |
+| `cursed` | Zero comments **and** unassigned |
+| `fresh` | Opened in the last 14 days |
+
+### Limits and errors
+
+- Responses are cached for 5 minutes at the edge; repeated calls are cheap.
+- At most 3 languages per request and 5 pages deep.
+- `429 { "error": "rate_limited", "retryAfter": <seconds> }` — GitHub is throttling the
+  search. Wait `retryAfter` seconds. Backing off well beyond that is kinder.
+- `502 { "error": "upstream_error" }` — GitHub was unreachable. Retry later.
+- `400 { "error": "invalid_input", "details": { … } }` — a parameter is wrong; read `details`.
+- CORS is open (`Access-Control-Allow-Origin: *`), so a browser page may call it directly.
+
+### What this API does not do
+
+There is no authentication, so it cannot read or write anything tied to a person:
+
+- no saved issues, swipe history or contribution tracker
+- no AI-generated plan text (that endpoint requires a signed-in user)
+- no writes of any kind
+
+The human app at the base URL does all of the above behind GitHub OAuth.
+
+### Notes for agents
+
+- Prefer 1–2 languages per call; each language is a separate GitHub search.
+- `bodyExcerpt` is enough to triage; open `url` for the full thread before acting.
+- Issues change quickly — re-request rather than caching locally for long.
+- Use `scoreBreakdown` to explain a recommendation instead of inventing a reason.
+- `assigned: false` plus a low `commentCount` usually means the issue is unclaimed
+  and open to a newcomer.

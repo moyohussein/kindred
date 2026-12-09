@@ -1,10 +1,10 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { searchIssues, normalizeIssue, getTopLanguages, DEFAULT_LANGUAGES, RateLimitError } from '../lib/github'
-import { scoreIssue, getBadges } from '../lib/scoring'
-import { kvGet, kvSet, issueCacheKey } from '../lib/cache'
+import { normalizeIssue, getTopLanguages, DEFAULT_LANGUAGES, RateLimitError } from '../lib/github'
+import { buildScoreBreakdown, getBadges } from '../lib/scoring'
+import { ISSUES_PER_PAGE, loadIssuePage } from '../lib/feed'
+import { buildPageInfo } from '../lib/pagination'
 import type { SessionData, IssueCard, Language } from '../../shared/types'
-import type { GitHubRawIssue } from '../lib/github'
 
 type Bindings = {
   DB: D1Database;
@@ -39,8 +39,7 @@ const QuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
 })
 
-// Tagged raw issue — carries the language alongside the raw GitHub item
-type TaggedRaw = GitHubRawIssue & { _lang: string }
+/** GitHub search pages hold 20 issues per language. */
 
 const issues = new Hono<{ Bindings: Bindings; Variables: Variables }>()
 
@@ -59,40 +58,26 @@ issues.get('/', async (c) => {
   const session = c.get('session')
   const langs = lang.split(',').map((l) => l.trim()).slice(0, 3)
 
-  // 1. Check KV cache
-  const cacheKey = issueCacheKey(langs, page)
-  let taggedItems = await kvGet<TaggedRaw[]>(c.env.CACHE, cacheKey)
-  let hasMore = false
-
-  if (!taggedItems) {
-    // 2. Search GitHub — one request per language (max 3)
-    const allTagged: TaggedRaw[] = []
-    const seenIds = new Set<string>()
-
-    try {
-      for (const l of langs) {
-        const result = await searchIssues(l, page, session.accessToken)
-        for (const item of result.items) {
-          if (!seenIds.has(item.node_id)) {
-            seenIds.add(item.node_id)
-            allTagged.push({ ...item, _lang: l })
-          }
-        }
-        if (result.hasMore) hasMore = true
-      }
-    } catch (err) {
-      if (err instanceof RateLimitError) {
-        return c.json({ error: 'rate_limited', retryAfter: err.retryAfter }, 429)
-      }
-      console.error('GitHub search failed:', err)
-      return c.json({ error: 'upstream_error' }, 502)
+  // 1–3. One cached page per language set, shared with the public API.
+  let items
+  let hasMore: boolean
+  try {
+    const page_ = await loadIssuePage({
+      cache: c.env.CACHE,
+      langs,
+      page,
+      token: session.accessToken,
+    })
+    items = page_.items
+    hasMore = page_.hasMore
+  } catch (err) {
+    if (err instanceof RateLimitError) {
+      return c.json({ error: 'rate_limited', retryAfter: err.retryAfter }, 429)
     }
-
-    taggedItems = allTagged
-    // 3. Cache raw items for 5 minutes
-    await kvSet(c.env.CACHE, cacheKey, taggedItems, 300)
-  } else {
-    hasMore = taggedItems.length >= 20
+    console.error('GitHub search failed:', err)
+    // `detail` is for diagnosis only; the UI keys off `error`.
+    const status = err instanceof Error ? /failed: (\d{3})/.exec(err.message)?.[1] : undefined
+    return c.json({ error: 'upstream_error', detail: status ?? 'network' }, 502)
   }
 
   // 4. Load swiped issue IDs from D1 (one query)
@@ -116,18 +101,26 @@ issues.get('/', async (c) => {
   // 6. Normalize → filter → score → badge → sort
   const cards: IssueCard[] = []
 
-  for (const raw of taggedItems) {
+  for (const raw of items) {
     if (swipedIds.has(raw.node_id)) continue
 
     const card = normalizeIssue(raw, raw._lang)
-    card.score = scoreIssue(card, userLangs)
+    // The score and its explanation are produced together so the UI never has
+    // to re-derive the rules.
+    const breakdown = buildScoreBreakdown(card, userLangs)
+    card.score = breakdown.total
+    card.scoreBreakdown = breakdown
     card.badges = getBadges(card)
     cards.push(card)
   }
 
   cards.sort((a, b) => b.score - a.score)
 
-  return c.json({ issues: cards, nextPage: hasMore ? page + 1 : null })
+  return c.json({
+    issues: cards,
+    nextPage: hasMore ? page + 1 : null,
+    page: buildPageInfo(ISSUES_PER_PAGE, (page - 1) * ISSUES_PER_PAGE, null, hasMore),
+  })
 })
 
 export { issues }

@@ -11,6 +11,8 @@ const BlurbSchema = z.object({
 export interface BlurbResult {
   blurb: string
   steps: string[]
+  /** Whether the model answered or the local template was used. */
+  source: 'ai' | 'template'
 }
 
 const SYSTEM_PROMPT = `You are a helpful assistant. Respond ONLY with valid JSON matching this schema: {"blurb": string, "steps": string[]}. No markdown, no prose outside the JSON.`
@@ -77,16 +79,17 @@ export async function generateBlurb(
     return {
       blurb: truncateBlurb(parsed.blurb),
       steps: [...parsed.steps],
+      source: 'ai',
     }
   } catch {
-    return templateBlurb(issue, userLangs)
+    return { ...templateBlurb(issue, userLangs), source: 'template' }
   }
 }
 
 export function templateBlurb(
   issue: IssueCard,
   userLangs: Language[],
-): BlurbResult {
+): Omit<BlurbResult, 'source'> {
   const lang = issue.language || userLangs[0]?.name || 'your language'
   const topLabel = issue.labels[0] || 'help wanted'
   const assignedText = issue.assigned

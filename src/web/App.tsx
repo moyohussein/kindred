@@ -1,10 +1,17 @@
-import React from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import React, { useEffect } from 'react'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './hooks/useAuth'
 import { BlurbStatusProvider } from './context/BlurbStatusContext'
 import { Landing } from './pages/Landing'
 import { Swipe } from './pages/Swipe'
 import { Matches } from './pages/Matches'
+import { Contributions } from './pages/Contributions'
+import { ContributionWorkspace } from './pages/ContributionWorkspace'
+import { Skipped } from './pages/Skipped'
+import { Profile } from './pages/Profile'
+import { ProjectDirectory, MyProjects } from './pages/Projects'
+import { ProjectRegistration } from './pages/ProjectRegistration'
+import { ProjectDetail } from './pages/ProjectDetail'
 
 function LoadingScreen() {
   return (
@@ -22,6 +29,20 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
+function ProtectedProjectRoute({ children }: { children: React.ReactNode }) {
+  const { user, isLoading } = useAuth()
+  const location = useLocation()
+
+  useEffect(() => {
+    if (isLoading || user) return
+    const next = `${location.pathname}${location.search}`
+    window.location.replace(`/auth/login?next=${encodeURIComponent(next)}`)
+  }, [isLoading, location.pathname, location.search, user])
+
+  if (isLoading || !user) return <LoadingScreen />
+  return <>{children}</>
+}
+
 function AppRoutes() {
   const { user, isLoading } = useAuth()
   if (isLoading) return <LoadingScreen />
@@ -31,6 +52,14 @@ function AppRoutes() {
       <Route path="/" element={user ? <Navigate to="/swipe" replace /> : <Landing />} />
       <Route path="/swipe" element={<ProtectedRoute><Swipe /></ProtectedRoute>} />
       <Route path="/matches" element={<ProtectedRoute><Matches /></ProtectedRoute>} />
+      <Route path="/contributions" element={<ProtectedRoute><Contributions /></ProtectedRoute>} />
+      <Route path="/contributions/:issueId" element={<ProtectedRoute><ContributionWorkspace /></ProtectedRoute>} />
+      <Route path="/skipped" element={<ProtectedRoute><Skipped /></ProtectedRoute>} />
+      <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+      <Route path="/projects" element={<ProjectDirectory />} />
+      <Route path="/projects/mine" element={<ProtectedProjectRoute><MyProjects /></ProtectedProjectRoute>} />
+      <Route path="/projects/new" element={<ProtectedProjectRoute><ProjectRegistration /></ProtectedProjectRoute>} />
+      <Route path="/projects/:slug" element={<ProjectDetail />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
