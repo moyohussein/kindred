@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '@ui-sdk/react/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@ui-sdk/react/avatar'
 import {
@@ -15,13 +15,14 @@ import {
 import { useAuth } from '../hooks/useAuth'
 import { useMatchesCountQuery } from '../api/queries'
 import { useSignOutMutation } from '../api/mutations'
-import { NAV_SECTIONS, SignOutIcon } from './navigation'
+import { NAV_SECTIONS, SignOutIcon, isNavItemActive } from './navigation'
 
 const SIGN_OUT = 'sign-out'
 
 export function Header() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   // One cached count feeds the sidebar badge; the swipe and remove mutations
   // invalidate it, so there is no event bus to keep in sync.
   const { data: savedCount = 0 } = useMatchesCountQuery(user !== null)
@@ -70,10 +71,11 @@ export function Header() {
               aria-label={section.title}
             >
               {section.items.map((item) => (
-                <NavLink
+                <Link
                   key={item.to}
                   to={item.to}
                   className="nav-item"
+                  aria-current={isNavItemActive(item.to, pathname) ? 'page' : undefined}
                   aria-label={
                     item.to === '/matches'
                       ? `${item.ariaLabel}, ${savedCount} saved`
@@ -85,7 +87,7 @@ export function Header() {
                   {item.to === '/matches' && savedCount > 0 && (
                     <span className="nav-count">{savedCount}</span>
                   )}
-                </NavLink>
+                </Link>
               ))}
             </nav>
           </Fragment>
@@ -132,7 +134,11 @@ export function Header() {
                   {index > 0 && <MenuSeparator />}
                   <MenuGroupLabel>{section.title}</MenuGroupLabel>
                   {section.items.map((item) => (
-                    <MenuItem key={item.to} value={item.to}>
+                    <MenuItem
+                      key={item.to}
+                      value={item.to}
+                      aria-current={isNavItemActive(item.to, pathname) ? 'page' : undefined}
+                    >
                       <MenuItemIcon>{item.icon}</MenuItemIcon>
                       {item.label}
                       {item.to === '/matches' && savedCount > 0 && (

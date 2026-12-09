@@ -47,6 +47,16 @@ function ProjectsIcon() {
   )
 }
 
+function MyProjectsIcon() {
+  return (
+    <svg className="nav-icon" viewBox="0 0 24 24" {...stroke} aria-hidden="true">
+      <path d="M12 3.6 20.4 8 12 12.4 3.6 8 12 3.6Z" />
+      <path d="m4.2 12.2 7.8 4.2 7.8-4.2" />
+      <path d="m4.2 16.4 7.8 4.2 7.8-4.2" />
+    </svg>
+  )
+}
+
 function ContributionsIcon() {
   return (
     <svg className="nav-icon" viewBox="0 0 24 24" {...stroke} aria-hidden="true">
@@ -81,6 +91,25 @@ export function SignOutIcon() {
   )
 }
 
+/**
+ * Which navigation item owns the current URL. `/projects` is a prefix of
+ * `/projects/mine`, so a plain prefix match would light up two items at once:
+ * the directory owns its own page and each project detail page, while the
+ * maintainer workspace owns `/projects/mine` and the registration flow.
+ */
+export function isNavItemActive(to: string, pathname: string): boolean {
+  if (to === '/projects') {
+    return pathname === '/projects'
+      || (pathname.startsWith('/projects/')
+        && !pathname.startsWith('/projects/mine')
+        && !pathname.startsWith('/projects/new'))
+  }
+  if (to === '/projects/mine') {
+    return pathname === '/projects/mine' || pathname === '/projects/new'
+  }
+  return pathname === to || pathname.startsWith(`${to}/`)
+}
+
 /** One source of truth for the navigation, rendered as a sidebar and as a menu. */
 export const NAV_SECTIONS: NavSection[] = [
   {
@@ -109,7 +138,7 @@ export const NAV_SECTIONS: NavSection[] = [
         to: '/projects/mine',
         label: 'My projects',
         ariaLabel: 'Projects you maintain',
-        icon: <ProjectsIcon />,
+        icon: <MyProjectsIcon />,
       },
       {
         to: '/contributions',
