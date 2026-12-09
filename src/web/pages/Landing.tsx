@@ -2,11 +2,16 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
 import { Button } from '@ui-sdk/react/button'
 import { SiteFooter } from '../components/SiteFooter'
+import { useProjectDirectoryQuery } from '../api/projects'
 
 export function Landing() {
   const [params] = useSearchParams()
   const [dismissed, setDismissed] = useState(false)
   const hasError = params.get('error') === 'auth_failed'
+  // Public directory count, used as the teaser that shows other people are here.
+  const { data: directory, isSuccess: directoryLoaded } = useProjectDirectoryQuery()
+  const projectCount = directory?.total ?? 0
+  const featuredProjects = (directory?.projects ?? []).slice(0, 4)
 
   return (
     <div className="landing-page">
@@ -88,6 +93,43 @@ export function Landing() {
           <p className="landing-note">A clearer starting point for your next open-source contribution.</p>
         </aside>
       </main>
+
+      <section className="landing-projects" aria-label="Projects registered on Kindred">
+        <div className="landing-projects-headline">
+          <p className="overline">THE KINDRED DIRECTORY</p>
+          <p className="landing-projects-count">
+            {!directoryLoaded
+              ? 'Loading registered projects…'
+              : projectCount === 0
+                ? 'The directory is just opening.'
+                : <><strong>{projectCount.toLocaleString()}</strong> {projectCount === 1 ? 'project is' : 'projects are'} building in the open</>}
+          </p>
+        </div>
+
+        {directoryLoaded && projectCount > 0 ? (
+          <ul className="landing-projects-list">
+            {featuredProjects.map((project) => (
+              <li key={project.id}>
+                <span className="landing-project-lang">{project.primaryLanguage ?? 'Open source'}</span>
+                <span>{project.name}</span>
+              </li>
+            ))}
+            {projectCount > featuredProjects.length && (
+              <li className="landing-projects-more">+{projectCount - featuredProjects.length} more</li>
+            )}
+          </ul>
+        ) : (
+          <p className="landing-projects-empty">
+            {directoryLoaded
+              ? 'Register your repository to be one of the first projects contributors can find.'
+              : 'Registered open-source projects looking for contributors.'}
+          </p>
+        )}
+
+        <Link to={projectCount > 0 ? '/projects' : '/auth/login?next=%2Fprojects%2Fnew'} className="landing-project-link">
+          {projectCount > 0 ? 'Explore the directory' : 'Register a project'} <span aria-hidden="true">→</span>
+        </Link>
+      </section>
 
       <SiteFooter />
     </div>

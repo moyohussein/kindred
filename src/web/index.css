@@ -3817,3 +3817,35 @@ kbd {
 .landing-header-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .landing-project-link { color: var(--green); font-size: 11px; font-weight: 800; text-decoration: none; }
 .landing-project-link:hover { color: var(--green-deep); text-decoration: underline; }
+
+/* Directory teaser: how many projects are already here. */
+.landing-projects {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 28px;
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: 22px 60px 26px;
+  border-top: 1px solid var(--line);
+}
+.landing-projects-headline { display: grid; gap: 5px; min-width: 0; }
+.landing-projects-headline .overline { margin: 0; font-size: 8.5px; }
+.landing-projects-count { margin: 0; color: var(--ink); font-size: 14.5px; font-weight: 750; letter-spacing: -.2px; line-height: 1.35; }
+.landing-projects-count strong { color: var(--green-deep); font-size: 17px; font-weight: 800; }
+.landing-projects-list { display: flex; flex-wrap: wrap; gap: 7px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.landing-projects-list li { display: flex; align-items: baseline; gap: 7px; min-width: 0; padding: 6px 11px; color: var(--ink-soft); background: var(--paper); border: 1px solid var(--line); border-radius: 999px; font-size: 10.5px; font-weight: 700; }
+.landing-projects-list li > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.landing-projects-list .landing-project-lang { color: #8b968d; font-size: 8.5px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; }
+.landing-projects-list .landing-projects-more { color: var(--green); background: #f2f6ef; border-color: #e3ecde; }
+.landing-projects-empty { margin: 0; color: var(--ink-soft); font-size: 11.5px; line-height: 1.55; }
+
+@media (max-width: 1040px) {
+  .landing-projects { grid-template-columns: minmax(0, 1fr) auto; row-gap: 14px; padding: 20px 38px 24px; }
+  .landing-projects-list { grid-column: 1 / -1; order: 3; }
+}
+
+@media (max-width: 760px) {
+  .landing-projects { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 18px 22px 22px; }
+  .landing-projects-list { grid-column: auto; order: 0; }
+}
