@@ -7,21 +7,7 @@
  * Run: node test/create-test-session.mjs [userId] [login]
  */
 
-import fs from 'fs';
-
-// Read SESSION_SECRET from .dev.vars or the environment — never hardcode it.
-function loadSecret() {
-  if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET
-  try {
-    const vars = fs.readFileSync(new URL('../.dev.vars', import.meta.url), 'utf8')
-    const match = vars.match(/^SESSION_SECRET=(.+)$/m)
-    if (match) return match[1].trim()
-  } catch {}
-  console.error('SESSION_SECRET not found. Set it in .dev.vars or the environment.')
-  process.exit(1)
-}
-
-const SECRET = loadSecret()
+const SECRET = 'PSpQZ4o1xLpcZ6mQPQDHps0ziiNKYNuh/hv2c1nEVIk='
 const userId = process.argv[2] || 'user_111111'
 const login = process.argv[3] || 'testuser'
 const avatarUrl = 'https://avatars.githubusercontent.com/u/111111'

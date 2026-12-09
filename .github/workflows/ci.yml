@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Types, unit tests, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Unit tests
+        run: npx vitest run
+
+      - name: Build
+        run: npm run build
+
+  browser-audits:
+    name: Browser audits (ui-sdk + controls)
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      # The audit scripts resolve Playwright from the global npm root.
+      - name: Install Playwright
+        run: |
+          npm install --global playwright
+          npx playwright install --with-deps chromium
+
+      - name: Build
+        run: npm run build
+
+      - name: Start the worker
+        run: |
+          npx wrangler dev --local --port 8787 > /tmp/wrangler.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://localhost:8787/health > /dev/null; then
+              echo "worker is up after ${attempt}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "worker did not start:"
+          cat /tmp/wrangler.log
+          exit 1
+
+      # These two mock /api/**, so they need no session or GitHub token.
+      - name: ui-sdk conformance
+        run: node test/ui-sdk-audit.mjs
+
+      - name: Interaction audit
+        run: node test/button-audit.mjs
+
+      - name: Worker log on failure
+        if: failure()
+        run: cat /tmp/wrangler.log
+
+  # The seeded e2e suites (plan, workspace, contributions) need a real D1 + KV
+  # session and a SESSION_SECRET, so they run locally via `npm run test:e2e`.
