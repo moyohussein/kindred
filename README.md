@@ -1,6 +1,6 @@
 # Kindred
 
-A swipe-based discovery app for GitHub issues. Sign in with GitHub, get issue cards matched to your top languages, save the issues worth exploring, and receive an AI-generated contribution plan with context and first steps.
+Kindred helps developers discover open-source issues, follow contribution plans, and find projects to build with. Maintainers can register public repositories, publish project profiles, and connect GitHub Projects V2 boards to organize contribution opportunities.
 
 Built on Cloudflare Workers + Hono + React 19 + Tailwind CSS 4 + framer-motion, with D1 (swipes/matches), KV (sessions, GitHub API cache), and Workers AI (contribution-plan generation).
 
@@ -45,7 +45,7 @@ npx wrangler d1 migrations apply kindred --local
 npx wrangler d1 migrations apply kindred --remote
 ```
 
-This creates the `swipes` and `matches` tables plus the `idx_swipes_user_time` index.
+This applies the full schema for swipes, saved issues, contribution tracking, and the Kindred project directory. Migration `0005_projects.sql` creates registered project listings and maintainer records.
 
 ### 4. Secrets
 
@@ -114,9 +114,8 @@ npx wrangler deploy  # uploads worker + static assets
 
 ## Project layout
 
-- `src/worker/` — Hono app: routes (auth, profile, issues, swipes, matches) and pure
-  lib functions (session, github, scoring, cache, ai).
-- `src/web/` — React app: discovery deck, saved issues page, and components.
+- `src/worker/` — Hono app: routes for auth, discovery, contributions, registered projects, and the public directory; GitHub Projects V2 GraphQL operations live in `src/worker/lib/projects-github.ts`.
+- `src/web/` — React app: discovery deck, saved issues, contribution tracker, project directory, registration form, and maintainer workspace.
 - `src/shared/types.ts` — types shared between Worker and web.
 - `migrations/` — D1 schema.
 - `test/` — vitest suites (scoring, session, github, cache, ai).
@@ -133,9 +132,59 @@ npx wrangler deploy  # uploads worker + static assets
 4. **Saved issues** — each saved issue shows its contribution summary and 3–5 first
    steps (model: `@cf/meta/llama-4-scout-17b-16e-instruct`), with a template fallback
    if the AI request fails, a copy-to-clipboard plan, and a link to GitHub.
+5. **Kindred projects** — maintainers verify a public GitHub repository, publish a project
+   profile, and manage its listing. Project pages show live open issues from the repository.
+6. **GitHub Projects V2** — maintainers can optionally reconnect with the `project`
+   scope (alongside the repository and organization access already granted during
+   registration) to attach an existing personal or organization board. Kindred can add repository issues and update the board's
+   single-select Status field after an explicit action. The requested OAuth scopes are
+   broader than these operations: `public_repo` and `project` both grant read/write access
+   to their respective GitHub resources. Kindred's current code does not edit repository
+   files or open pull requests. A GitHub App migration is recommended before expanding
+   write operations or production automation.
+
+
+## Kindred project directory
+
+- `GET /public/projects` lists published project profiles without sign-in. Optional query parameters: `q`, `category`, and `language`.
+- `GET /public/projects/:slug` returns a public project profile.
+- `GET /public/projects/:slug/issues` reads open issues from the connected public repository.
+- Registration and maintainer actions require GitHub sign-in at `/projects/new`. Kindred verifies the authenticated user's repository permission before publishing. Only public, non-archived repositories with `ADMIN`, `MAINTAIN`, or `WRITE` access qualify. `/auth/connect-repositories` requests `read:user public_repo read:org` only when repository verification needs the additional access. The `public_repo` scope includes read/write access to public repositories. The `read:org` scope reads organization membership.
+- `GET /api/projects/github/boards` lists personal and organization Projects V2 boards where the signed-in user has write access (`minPermissionLevel: WRITE` and `viewerCanUpdate`). `/auth/connect-projects` additionally requests the `project` scope when a maintainer links a board. This scope grants read/write access to user and organization GitHub Projects. Kindred's current operations only read repository metadata/issues and update linked board items after user actions, but the OAuth grant itself is broader than those operations.
+- A maintainer may link one existing Projects V2 board per Kindred project. Kindred can add repository issues to the linked board and update its single-select `Status` field. Disconnecting a board only removes the Kindred link; it does not delete or modify the GitHub board.
+
+The Kindred listing is separate from a GitHub Projects V2 board. The repository remains the source of truth for issues and pull requests, while GitHub Projects remains the source of truth for board items and fields. The current listing supports one primary public repository and one optional linked GitHub Projects V2 board per Kindred project.
 
 ## Issue signals
 
 - **Quiet** — no activity for more than 90 days.
 - **Unassigned** — no comments and no assignee.
 - **Recently opened** — opened in the last 14 days.
+
+## Public API (read-only, for agents and scripts)
+
+`GET /public/issues` answers "which open issues in these languages are worth doing?"
+with no authentication and no personal data. It is the same GitHub search and
+scoring the app uses, minus everything that belongs to a user.
+
+```bash
+curl 'https://kindred.aqmhussein.workers.dev/public/issues?lang=Rust,Go&label=good-first-issue&page=1'
+```
+
+| Param | Values |
+| --- | --- |
+| `lang` | 1–3 comma-separated languages (required) |
+| `label` | `good-first-issue` (default) or `help-wanted` |
+| `page` | 1–5 |
+| `profile` | 1–3 languages to rank against; omit to score without language fit (max 60) |
+
+Each card carries `score` plus `scoreBreakdown.signals`, so a caller can explain
+the ranking instead of inventing one. Responses are cached for 5 minutes, capped
+at 3 languages and 5 pages, and return `429 { retryAfter }` when GitHub throttles.
+
+Full description for agents: [`/llms.txt`](https://kindred.aqmhussein.workers.dev/llms.txt)
+(source: `public/llms.txt`). The route lives in `src/worker/routes/public-api.ts`
+behind no auth middleware, sharing `src/worker/lib/feed.ts` with the signed-in feed.
+
+For production traffic, set a server-side token so searches are not limited to
+GitHub's anonymous quota: `npx wrangler secret put GITHUB_TOKEN`.

@@ -9,6 +9,24 @@ Hono (thin route handlers, logic in `src/worker/lib/`)
 ## Frontend
 Vite + React 19 + Tailwind CSS 4 + framer-motion, served from the same Worker via Workers Static Assets with SPA fallback.
 
+### Data fetching
+TanStack React Query owns every API read and write (`src/web/api/`). Query keys live in `api/keys.ts`, read hooks in `api/queries.ts`, write hooks in `api/mutations.ts`; pages never call `fetch` directly. Mutations patch the cache optimistically and invalidate the lists they touch, so `Header`, the feed and the tracker all update from one cache.
+
+### Public API
+`GET /public/issues` (`src/worker/routes/public-api.ts`) is mounted outside the `/api/*` auth middleware: read-only, no per-user data, CORS open, cached 5 minutes, capped at 3 languages and 5 pages. It shares `src/worker/lib/feed.ts` (search + KV cache) with the signed-in feed. Agent-facing docs live in `public/llms.txt` (served at `/llms.txt`). An optional `GITHUB_TOKEN` secret raises the GitHub search quota; without it the endpoint searches anonymously.
+
+### List endpoints
+Every list is paginated and filtered server-side — never in the browser, so filters apply to the whole table rather than the loaded page.
+
+| Endpoint | Query params |
+| --- | --- |
+| `GET /api/issues` | `lang` (1–3 comma-separated), `page` |
+| `GET /api/matches` | `limit` (≤50), `offset`, `q`, `language` |
+| `GET /api/swipes/skipped` | `limit`, `offset`, `q`, `language` |
+| `GET /api/contributions` | `limit`, `offset`, `q`, `language`, `status` |
+
+Paged responses carry `page: { limit, offset, total, nextOffset }`; `nextOffset` is `null` on the last page. Helpers: `src/worker/lib/pagination.ts` and `src/worker/lib/list-filter.ts`.
+
 ## Auth
 GitHub OAuth, written by hand in the Worker. Session = HMAC-SHA256 signed cookie pointing to KV data. Token never reaches the browser.
 
@@ -24,7 +42,12 @@ Workers AI binding — `@cf/meta/llama-4-scout-17b-16e-instruct` (verified 2026;
 zod — every route input validated, no `any` types.
 
 ## Testing
-Vitest + `@cloudflare/vitest-pool-workers`
+Vitest + `@cloudflare/vitest-pool-workers` for the worker and shared logic (`npm run check`).
+
+Browser suites, all Playwright against a running `npm run dev`:
+- `npm run test:audit` — `test/ui-sdk-audit.mjs` (every interactive element must be a ui-sdk part; no raw form controls in `src/web`) and `test/button-audit.mjs` (every control on every page).
+- `npm run test:e2e` — seeds a signed session per user via `scripts/seed-sessions.mjs`, then runs the plan, workspace and contributions flows.
+- CI (`.github/workflows/ci.yml`) runs typecheck, unit tests and build, then the two audits against `wrangler dev`.
 
 ## Bindings
 | Name | Type |
