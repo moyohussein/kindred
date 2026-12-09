@@ -10,7 +10,9 @@ Before using ui-sdk:
 2. Read `node_modules/@ui-sdk/react/docs/llms.txt`.
 3. To build a new component, also search `node_modules/@ui-sdk/react/docs/core.md` by heading, and read `rendering.md` next to it.
 
-Styles: `app/globals.css` declares `@layer ui-sdk;` and imports `@ui-sdk/core/web.css` in `layer(components)` after Tailwind, so Tailwind's base styles don't reset ui-sdk's.
+Interactive controls come from ui-sdk, not raw markup: no `<button>`, `<select>`, `<input>` or `<textarea>` in `src/web`. Externally (`*.tsx`), use the components in the table in `node_modules/@ui-sdk/react/docs/components/`.
+
+Styles: `src/web/index.css` declares `@layer ui-sdk;` first and imports `@ui-sdk/core/web.css` in `layer(components)` after Tailwind, so Tailwind's base styles don't reset ui-sdk's. Kindred's own `--ui-*` token overrides live in the same file's `:root`.
 
 ## Project
 

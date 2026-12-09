@@ -45,3 +45,9 @@ next-env.d.ts
 .wrangler/
 dist/
 worker-configuration.d.ts
+
+# seeded e2e sessions
+.e2e-sessions.json
+
+# local visual-check screenshots
+.shots/
