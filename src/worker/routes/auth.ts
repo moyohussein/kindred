@@ -8,18 +8,8 @@ import {
   deleteSession,
 } from '../lib/session'
 import { exchangeCode, getUser } from '../lib/github'
-import type { SessionData } from '../../shared/types'
-
-type Bindings = {
-  DB: D1Database;
-  SESSIONS: KVNamespace;
-  CACHE: KVNamespace;
-  AI: Ai;
-  ASSETS: Fetcher;
-  SESSION_SECRET: string;
-  GITHUB_CLIENT_ID: string;
-  GITHUB_CLIENT_SECRET: string;
-}
+import type { Context } from 'hono'
+import type { Bindings, SessionData } from '../types'
 
 const auth = new Hono<{ Bindings: Bindings }>()
 
@@ -37,130 +27,59 @@ function safeProjectReturnPath(value: string | undefined): string | null {
   }
 }
 
-auth.get('/login', (c) => {
+const OAUTH_REDIRECT = 'https://github.com/login/oauth/authorize'
+const COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: true,
+  sameSite: 'Lax',
+  maxAge: 600,
+  path: '/',
+} as const
+
+/**
+ * One OAuth start for all three entry points. They differ only by the scopes
+ * they ask for and by the marker that tells the callback which upgrade the user
+ * just approved, so the state/cookie/redirect dance lives here once.
+ */
+function startOauth(c: Context<{ Bindings: Bindings }>, scope: string, next?: 'projects'): Response {
   const state = generateId(16)
   const redirectUri = new URL('/auth/callback', new URL(c.req.url).origin).toString()
 
   const params = new URLSearchParams({
     client_id: c.env.GITHUB_CLIENT_ID,
     redirect_uri: redirectUri,
-    scope: 'read:user',
+    scope,
     state,
   })
 
-  setCookie(c, '__Host-state', state, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'Lax',
-    maxAge: 600,
-    path: '/',
-  })
-  deleteCookie(c, '__Host-oauth-next', {
-    path: '/',
-    secure: true,
-    httpOnly: true,
-    sameSite: 'Lax',
-  })
-  const returnPath = safeProjectReturnPath(c.req.query('next'))
-  if (returnPath) {
-    setCookie(c, '__Host-oauth-return', returnPath, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'Lax',
-      maxAge: 600,
-      path: '/',
-    })
+  setCookie(c, '__Host-state', state, COOKIE_OPTIONS)
+  if (next) {
+    setCookie(c, '__Host-oauth-next', next, COOKIE_OPTIONS)
   } else {
-    deleteCookie(c, '__Host-oauth-return', { path: '/', secure: true, httpOnly: true, sameSite: 'Lax' })
+    deleteCookie(c, '__Host-oauth-next', COOKIE_OPTIONS)
   }
 
-  return c.redirect(`https://github.com/login/oauth/authorize?${params.toString()}`)
-})
-
-
-// Optional repository access upgrade for project registration. Basic sign-in
-// remains read:user. Repository listing does not need GitHub Projects access.
-auth.get('/connect-repositories', (c) => {
-  const state = generateId(16)
-  const redirectUri = new URL('/auth/callback', new URL(c.req.url).origin).toString()
-  const params = new URLSearchParams({
-    client_id: c.env.GITHUB_CLIENT_ID,
-    redirect_uri: redirectUri,
-    scope: 'read:user public_repo read:org',
-    state,
-  })
-
-  setCookie(c, '__Host-state', state, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'Lax',
-    maxAge: 600,
-    path: '/',
-  })
-  setCookie(c, '__Host-oauth-next', 'projects', {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'Lax',
-    maxAge: 600,
-    path: '/',
-  })
   const returnPath = safeProjectReturnPath(c.req.query('next'))
   if (returnPath) {
-    setCookie(c, '__Host-oauth-return', returnPath, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'Lax',
-      maxAge: 600,
-      path: '/',
-    })
+    setCookie(c, '__Host-oauth-return', returnPath, COOKIE_OPTIONS)
   } else {
-    deleteCookie(c, '__Host-oauth-return', { path: '/', secure: true, httpOnly: true, sameSite: 'Lax' })
+    deleteCookie(c, '__Host-oauth-return', COOKIE_OPTIONS)
   }
 
-  return c.redirect(`https://github.com/login/oauth/authorize?${params.toString()}`)
-})
+  return c.redirect(`${OAUTH_REDIRECT}?${params.toString()}`)
+}
+
+// Basic sign-in. Everything else is an optional upgrade requested only when a
+// feature needs more access than reading the user's profile.
+auth.get('/login', (c) => startOauth(c, 'read:user'))
+
+// Repository access upgrade for project registration. Basic sign-in remains
+// read:user. Repository listing does not need GitHub Projects access.
+auth.get('/connect-repositories', (c) => startOauth(c, 'read:user public_repo read:org', 'projects'))
 
 // Optional GitHub Projects V2 access upgrade. This is requested only when a
 // maintainer links or manages a remote Projects board.
-auth.get('/connect-projects', (c) => {
-  const state = generateId(16)
-  const redirectUri = new URL('/auth/callback', new URL(c.req.url).origin).toString()
-  const params = new URLSearchParams({
-    client_id: c.env.GITHUB_CLIENT_ID,
-    redirect_uri: redirectUri,
-    scope: 'read:user public_repo read:org project',
-    state,
-  })
-
-  setCookie(c, '__Host-state', state, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'Lax',
-    maxAge: 600,
-    path: '/',
-  })
-  setCookie(c, '__Host-oauth-next', 'projects', {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'Lax',
-    maxAge: 600,
-    path: '/',
-  })
-  const returnPath = safeProjectReturnPath(c.req.query('next'))
-  if (returnPath) {
-    setCookie(c, '__Host-oauth-return', returnPath, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'Lax',
-      maxAge: 600,
-      path: '/',
-    })
-  } else {
-    deleteCookie(c, '__Host-oauth-return', { path: '/', secure: true, httpOnly: true, sameSite: 'Lax' })
-  }
-
-  return c.redirect(`https://github.com/login/oauth/authorize?${params.toString()}`)
-})
+auth.get('/connect-projects', (c) => startOauth(c, 'read:user public_repo read:org project', 'projects'))
 
 auth.get('/callback', async (c) => {
   const { code, state } = c.req.query()

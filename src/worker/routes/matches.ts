@@ -5,26 +5,12 @@ import { generateBlurb } from '../lib/ai'
 import { getTopLanguages } from '../lib/github'
 import { buildPageInfo, pageFromRequest } from '../lib/pagination'
 import { issueSnapshotFilter, readListFilter } from '../lib/list-filter'
-import type { IssueCard, Match, SessionData } from '../../shared/types'
-
-type Bindings = {
-  DB: D1Database;
-  SESSIONS: KVNamespace;
-  CACHE: KVNamespace;
-  AI: Ai;
-  ASSETS: Fetcher;
-  SESSION_SECRET: string;
-  GITHUB_CLIENT_ID: string;
-  GITHUB_CLIENT_SECRET: string;
-}
-
-type Variables = {
-  session: SessionData;
-}
+import type { IssueCard, Match } from '../../shared/types'
+import type { AppEnv, SessionData } from '../types'
 
 const IssueIdSchema = z.string().min(1)
 
-const matches = new Hono<{ Bindings: Bindings; Variables: Variables }>()
+const matches = new Hono<AppEnv>()
 
 interface MatchRow {
   issue_json: string;

@@ -14,31 +14,8 @@ import { buildPageInfo, pageFromRequest } from '../lib/pagination'
 import { issueSnapshotFilter, readListFilter } from '../lib/list-filter'
 import { generateBlurb } from '../lib/ai'
 import { getTopLanguages } from '../lib/github'
-import type {
-  Contribution,
-  ContributionDetail,
-  ContributionEvent,
-  ContributionPlan,
-  ContributionStatus,
-  ContributionStep,
-  IssueCard,
-  SessionData,
-} from '../../shared/types'
-
-type Bindings = {
-  DB: D1Database;
-  SESSIONS: KVNamespace;
-  CACHE: KVNamespace;
-  AI: Ai;
-  ASSETS: Fetcher;
-  SESSION_SECRET: string;
-  GITHUB_CLIENT_ID: string;
-  GITHUB_CLIENT_SECRET: string;
-}
-
-type Variables = {
-  session: SessionData;
-}
+import type { Contribution, ContributionDetail, ContributionEvent, ContributionPlan, ContributionStatus, ContributionStep, IssueCard } from '../../shared/types'
+import type { AppEnv, SessionData } from '../types'
 
 const IssueIdSchema = z.string().min(1)
 
@@ -51,7 +28,7 @@ const CONTRIBUTION_STATUSES: ContributionStatus[] = [
   'not_pursuing',
 ]
 
-const contributions = new Hono<{ Bindings: Bindings; Variables: Variables }>()
+const contributions = new Hono<AppEnv>()
 
 interface ContributionRow {
   issue_json: string

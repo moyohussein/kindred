@@ -159,10 +159,10 @@ export function getBadges(issue: IssueCard): Badge[] {
   const createdMs = new Date(issue.createdAt).getTime()
 
   // Ghost: no activity for strictly more than 90 days
-  if ((now - updatedMs) / 86_400_000 > 90) badges.push('ghost')
+  if ((now - updatedMs) / 86_400_000 > 90) badges.push('quiet')
 
   // Cursed: zero comments AND unassigned
-  if (issue.commentCount === 0 && !issue.assigned) badges.push('cursed')
+  if (issue.commentCount === 0 && !issue.assigned) badges.push('unassigned')
 
   // Fresh: opened within the last 14 days (strict)
   if ((now - createdMs) / 86_400_000 < 14) badges.push('fresh')

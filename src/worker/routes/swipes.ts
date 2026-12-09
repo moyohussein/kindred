@@ -3,24 +3,10 @@ import { z } from 'zod'
 import { SwipeBodySchema, IssueCardSchema } from '../lib/validation'
 import { buildPageInfo, pageFromRequest } from '../lib/pagination'
 import { issueSnapshotFilter, readListFilter } from '../lib/list-filter'
-import type { SessionData, SkippedIssue } from '../../shared/types'
+import type { SkippedIssue } from '../../shared/types'
+import type { AppEnv, SessionData } from '../types'
 
-type Bindings = {
-  DB: D1Database;
-  SESSIONS: KVNamespace;
-  CACHE: KVNamespace;
-  AI: Ai;
-  ASSETS: Fetcher;
-  SESSION_SECRET: string;
-  GITHUB_CLIENT_ID: string;
-  GITHUB_CLIENT_SECRET: string;
-}
-
-type Variables = {
-  session: SessionData;
-}
-
-const swipes = new Hono<{ Bindings: Bindings; Variables: Variables }>()
+const swipes = new Hono<AppEnv>()
 
 const IssueIdSchema = z.string().min(1)
 

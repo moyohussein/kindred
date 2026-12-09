@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { getCookie } from 'hono/cookie'
+import { HTTPException } from 'hono/http-exception'
 import { auth } from './routes/auth'
 import { profile } from './routes/profile'
 import { issues } from './routes/issues'
@@ -9,24 +10,9 @@ import { contributions } from './routes/contributions'
 import { publicApi } from './routes/public-api'
 import { projects } from './routes/projects'
 import { verifyCookie, getSession } from './lib/session'
-import type { SessionData } from '../shared/types'
+import type { AppEnv } from './types'
 
-type Bindings = {
-  DB: D1Database;
-  SESSIONS: KVNamespace;
-  CACHE: KVNamespace;
-  AI: Ai;
-  ASSETS: Fetcher;
-  SESSION_SECRET: string;
-  GITHUB_CLIENT_ID: string;
-  GITHUB_CLIENT_SECRET: string;
-}
-
-type Variables = {
-  session: SessionData;
-}
-
-const app = new Hono<{ Bindings: Bindings; Variables: Variables }>()
+const app = new Hono<AppEnv>()
 
 // Health check
 app.get('/health', (c) => c.json({ ok: true }))
@@ -63,6 +49,17 @@ app.route('/api/swipes', swipes)
 app.route('/api/matches', matches)
 app.route('/api/contributions', contributions)
 app.route('/api/projects', projects)
+
+// Every failure leaves the API in the same `{ error: string }` shape the client
+// parses. Without this, an unexpected throw (a D1 batch failing, a GitHub
+// outage) surfaces Hono's plain-text 500 and the web app cannot read it.
+app.onError((error, c) => {
+  console.error('Unhandled Worker error:', error)
+  if (error instanceof HTTPException) {
+    return c.json({ error: error.message || 'request_failed' }, error.status)
+  }
+  return c.json({ error: 'server_error' }, 500)
+})
 
 // Catch-all 404 for unknown /api/ paths
 app.notFound((c) => {

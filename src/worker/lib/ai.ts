@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z, ZodError } from 'zod'
 import type { IssueCard, Language } from '../../shared/types'
 
 export const AI_MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct'
@@ -81,7 +81,14 @@ export async function generateBlurb(
       steps: [...parsed.steps],
       source: 'ai',
     }
-  } catch {
+  } catch (error) {
+    // A timeout or an off-schema answer is expected on the free model and the
+    // template covers it. Anything else (bad binding, revoked model access) is
+    // a real configuration problem, so leave a trace in the Worker logs.
+    const message = error instanceof Error ? error.message : String(error)
+    if (message !== 'AI timeout' && !(error instanceof ZodError)) {
+      console.error('generateBlurb: falling back to the template', message)
+    }
     return { ...templateBlurb(issue, userLangs), source: 'template' }
   }
 }

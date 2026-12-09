@@ -9,17 +9,15 @@ export interface GitHubUser {
 
 export interface Language {
   name: string;
+  /**
+   * Relative strength: how many of the user's public repositories use this
+   * language, counted by GitHub. It is an unbounded count and only meaningful
+   * next to the other languages (the UI shows `weight / maxWeight` as a share).
+   */
   weight: number;
 }
 
-export interface SessionData {
-  userId: string;
-  login: string;
-  avatarUrl: string;
-  accessToken: string; // Never sent to client
-}
-
-export type Badge = 'ghost' | 'cursed' | 'fresh';
+export type Badge = 'quiet' | 'unassigned' | 'fresh';
 
 export type ScoreSignalKey =
   | 'language'

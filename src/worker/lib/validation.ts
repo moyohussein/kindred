@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const BadgeSchema = z.enum(['ghost', 'cursed', 'fresh'])
+export const BadgeSchema = z.enum(['quiet', 'unassigned', 'fresh'])
 
 export const ScoreSignalSchema = z.object({
   key: z.enum(['language', 'good_first_issue', 'recent_activity', 'unassigned', 'description']),

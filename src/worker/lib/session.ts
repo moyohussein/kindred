@@ -1,4 +1,4 @@
-import type { SessionData } from '../../shared/types'
+import type { SessionData } from '../types'
 
 const SESSION_PREFIX = 'session:'
 

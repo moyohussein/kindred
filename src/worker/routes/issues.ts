@@ -4,22 +4,8 @@ import { normalizeIssue, getTopLanguages, DEFAULT_LANGUAGES, RateLimitError } fr
 import { buildScoreBreakdown, getBadges } from '../lib/scoring'
 import { ISSUES_PER_PAGE, loadIssuePage } from '../lib/feed'
 import { buildPageInfo } from '../lib/pagination'
-import type { SessionData, IssueCard, Language } from '../../shared/types'
-
-type Bindings = {
-  DB: D1Database;
-  SESSIONS: KVNamespace;
-  CACHE: KVNamespace;
-  AI: Ai;
-  ASSETS: Fetcher;
-  SESSION_SECRET: string;
-  GITHUB_CLIENT_ID: string;
-  GITHUB_CLIENT_SECRET: string;
-}
-
-type Variables = {
-  session: SessionData;
-}
+import type { IssueCard, Language } from '../../shared/types'
+import type { AppEnv, SessionData } from '../types'
 
 const QuerySchema = z.object({
   lang: z
@@ -41,7 +27,7 @@ const QuerySchema = z.object({
 
 /** GitHub search pages hold 20 issues per language. */
 
-const issues = new Hono<{ Bindings: Bindings; Variables: Variables }>()
+const issues = new Hono<AppEnv>()
 
 issues.get('/', async (c) => {
   const rawQuery = {

@@ -10,22 +10,10 @@ import {
   updateGitHubProjectItemStatus,
   verifyProjectRepository,
 } from '../lib/projects-github'
-import type { KindredProject, ProjectCategory, SessionData } from '../../shared/types'
+import type { KindredProject, ProjectCategory } from '../../shared/types'
+import type { AppEnv, SessionData } from '../types'
 
-type Bindings = {
-  DB: D1Database
-  SESSIONS: KVNamespace
-  CACHE: KVNamespace
-  AI: Ai
-  ASSETS: Fetcher
-  SESSION_SECRET: string
-  GITHUB_CLIENT_ID: string
-  GITHUB_CLIENT_SECRET: string
-}
-type Variables = { session: SessionData }
-
-type ProjectEnv = { Bindings: Bindings; Variables: Variables }
-const projects = new Hono<ProjectEnv>()
+const projects = new Hono<AppEnv>()
 
 const CATEGORIES = [
   'developer-tools', 'web', 'mobile', 'ai-data', 'infrastructure', 'education', 'community', 'other',
@@ -169,7 +157,7 @@ async function findManagedProject(db: D1Database, projectId: string, userId: str
   ).bind(projectId, userId).first<ProjectRow>()
 }
 
-function githubError(c: Context<ProjectEnv>, error: unknown) {
+function githubError(c: Context<AppEnv>, error: unknown) {
   if (error instanceof GitHubProjectError) {
     return c.json({ error: error.message }, error.status as 400 | 401 | 403 | 404 | 429 | 502)
   }

@@ -7,13 +7,7 @@ import { ISSUES_PER_PAGE, loadIssuePage } from '../lib/feed'
 import { buildPageInfo } from '../lib/pagination'
 import { MAX_PUBLIC_PAGE, readPublicIssuesQuery, toProfile } from '../lib/public-query'
 import type { IssueCard } from '../../shared/types'
-
-type Bindings = {
-  DB: D1Database
-  CACHE: KVNamespace
-  /** Optional server-side GitHub token; raises the search quota a lot. */
-  GITHUB_TOKEN?: string
-}
+import type { Bindings } from '../types'
 
 /**
  * Read-only, cookie-free API for agents and scripts. It answers the smallest
