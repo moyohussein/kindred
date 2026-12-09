@@ -4,7 +4,12 @@
 Cloudflare Workers — TypeScript, Wrangler, `nodejs_compat` flag.
 
 ## Router
-Hono (thin route handlers, logic in `src/worker/lib/`)
+Hono (thin route handlers, logic in `src/worker/lib/`). Route handlers share one
+`Bindings`/`Variables`/`AppEnv` definition from `src/worker/types.ts`, and `app.onError` maps any
+unhandled failure onto the same `{ error: string }` body the web client parses.
+
+Routes: `auth`, `profile`, `issues`, `swipes`, `matches`, `contributions`, `projects` (under
+`/api/*`, session required) and `public-api` (mounted at `/public`, no session).
 
 ## Frontend
 Vite + React 19 + Tailwind CSS 4 + framer-motion, served from the same Worker via Workers Static Assets with SPA fallback.
@@ -31,7 +36,9 @@ Paged responses carry `page: { limit, offset, total, nextOffset }`; `nextOffset`
 GitHub OAuth, written by hand in the Worker. Session = HMAC-SHA256 signed cookie pointing to KV data. Token never reaches the browser.
 
 ## Storage
-- D1 (SQLite) — swipes and matches (consistent, source of truth)
+- D1 (SQLite) — swipes, matches, contributions and their steps/events, and registered
+  projects (source of truth). Schema lives in `migrations/` (0001 core, 0002 contributions,
+  0003 steps, 0004 plan provenance, 0005 projects).
 - KV (`SESSIONS`) — session data, 7-day TTL
 - KV (`CACHE`) — GitHub API cache, 5-minute TTL
 
@@ -42,7 +49,11 @@ Workers AI binding — `@cf/meta/llama-4-scout-17b-16e-instruct` (verified 2026;
 zod — every route input validated, no `any` types.
 
 ## Testing
-Vitest + `@cloudflare/vitest-pool-workers` for the worker and shared logic (`npm run check`).
+Vitest, `environment: 'node'`, for worker and shared logic (`npm run check` runs typecheck + unit
+tests). The suites cover pure functions — pagination, list filters, scoring and its breakdown,
+public API contracts, session signing, GitHub parsing, AI fallback — so they need no bindings.
+Anything that needs a real Worker (D1, KV, the D1 batch paths) is exercised end to end by the
+browser suites below, which run against `wrangler dev`.
 
 Browser suites, all Playwright against a running `npm run dev`:
 - `npm run test:audit` — `test/ui-sdk-audit.mjs` (every interactive element must be a ui-sdk part; no raw form controls in `src/web`) and `test/button-audit.mjs` (every control on every page).

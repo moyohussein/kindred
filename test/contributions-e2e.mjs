@@ -12,6 +12,9 @@ import { pathToFileURL } from 'node:url'
 const globalRoot = execSync('npm root -g').toString().trim()
 const { chromium } = await import(pathToFileURL(join(globalRoot, 'playwright', 'index.mjs')).href)
 
+// Workspace (5) + History + Account; update when a section is added.
+const NAV_ITEM_COUNT = 7
+
 const BASE = process.env.BASE_URL ?? 'http://localhost:8787'
 const COOKIE = process.env.COOKIE
 if (!COOKIE) throw new Error('COOKIE env var (sid.sig) is required')
@@ -73,8 +76,9 @@ const authHeaders = { Cookie: `__Host-session=${COOKIE}`, 'Content-Type': 'appli
 // ---------- 1. Skip an issue, then restore it from the archive ----------
 await page.goto(`${BASE}/swipe`, { waitUntil: 'networkidle' })
 await page.waitForSelector('.card-stack')
-check('Discover: five nav items present (incl. Profile)',
-  (await page.locator('.nav-item').count()) === 5, `${await page.locator('.nav-item').count()}`)
+check('Discover: every nav item present (incl. Profile)',
+  (await page.locator('.nav-item').count()) === NAV_ITEM_COUNT,
+  `${await page.locator('.nav-item').count()}`)
 
 for (let i = 0; i < 2; i++) {
   await page.getByRole('button', { name: /pass on this issue/i }).click()

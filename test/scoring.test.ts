@@ -190,37 +190,37 @@ describe('scoreIssue — total cap', () => {
   })
 })
 
-// ─── getBadges: ghost ─────────────────────────────────────────────────────────
+// ─── getBadges: quiet ─────────────────────────────────────────────────────────
 
-describe('getBadges — ghost', () => {
-  it('91 days old = ghost', () => {
-    expect(getBadges(makeIssue({ updatedAt: daysAgo(91) }))).toContain('ghost')
+describe('getBadges — quiet', () => {
+  it('91 days old = quiet', () => {
+    expect(getBadges(makeIssue({ updatedAt: daysAgo(91) }))).toContain('quiet')
   })
 
-  it('89 days old = no ghost', () => {
-    expect(getBadges(makeIssue({ updatedAt: daysAgo(89) }))).not.toContain('ghost')
+  it('89 days old = no quiet', () => {
+    expect(getBadges(makeIssue({ updatedAt: daysAgo(89) }))).not.toContain('quiet')
   })
 
-  it('exactly 90 days = no ghost (boundary: strictly > 90)', () => {
+  it('exactly 90 days = no quiet (boundary: strictly > 90)', () => {
     // daysAgo(90) produces a timestamp exactly 90 days back; floating-point division
-    // will give ~90.000… which is NOT strictly > 90, so no ghost.
-    expect(getBadges(makeIssue({ updatedAt: daysAgo(90) }))).not.toContain('ghost')
+    // will give ~90.000… which is NOT strictly > 90, so no quiet.
+    expect(getBadges(makeIssue({ updatedAt: daysAgo(90) }))).not.toContain('quiet')
   })
 })
 
-// ─── getBadges: cursed ────────────────────────────────────────────────────────
+// ─── getBadges: unassigned ────────────────────────────────────────────────────────
 
-describe('getBadges — cursed', () => {
-  it('zero comments + unassigned = cursed', () => {
-    expect(getBadges(makeIssue({ commentCount: 0, assigned: false }))).toContain('cursed')
+describe('getBadges — unassigned', () => {
+  it('zero comments + unassigned = unassigned', () => {
+    expect(getBadges(makeIssue({ commentCount: 0, assigned: false }))).toContain('unassigned')
   })
 
-  it('has comments + unassigned = not cursed', () => {
-    expect(getBadges(makeIssue({ commentCount: 1, assigned: false }))).not.toContain('cursed')
+  it('has comments + unassigned = not unassigned', () => {
+    expect(getBadges(makeIssue({ commentCount: 1, assigned: false }))).not.toContain('unassigned')
   })
 
-  it('zero comments + assigned = not cursed', () => {
-    expect(getBadges(makeIssue({ commentCount: 0, assigned: true }))).not.toContain('cursed')
+  it('zero comments + assigned = not unassigned', () => {
+    expect(getBadges(makeIssue({ commentCount: 0, assigned: true }))).not.toContain('unassigned')
   })
 })
 
@@ -245,21 +245,21 @@ describe('getBadges — fresh', () => {
 describe('getBadges — multiple badges', () => {
   it('all three badges can appear simultaneously', () => {
     const issue = makeIssue({
-      updatedAt: daysAgo(100),  // ghost
-      commentCount: 0,          // cursed (assigned=false by default)
+      updatedAt: daysAgo(100),  // quiet
+      commentCount: 0,          // unassigned (assigned=false by default)
       assigned: false,
       createdAt: daysAgo(5),    // fresh
     })
     const badges = getBadges(issue)
-    expect(badges).toContain('ghost')
-    expect(badges).toContain('cursed')
+    expect(badges).toContain('quiet')
+    expect(badges).toContain('unassigned')
     expect(badges).toContain('fresh')
   })
 
   it('no badges when none apply', () => {
     const issue = makeIssue({
-      updatedAt: daysAgo(50),   // not ghost
-      commentCount: 3,          // not cursed
+      updatedAt: daysAgo(50),   // not quiet
+      commentCount: 3,          // not unassigned
       assigned: true,
       createdAt: daysAgo(20),   // not fresh
     })

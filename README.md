@@ -117,8 +117,9 @@ npx wrangler deploy  # uploads worker + static assets
 - `src/worker/` — Hono app: routes for auth, discovery, contributions, registered projects, and the public directory; GitHub Projects V2 GraphQL operations live in `src/worker/lib/projects-github.ts`.
 - `src/web/` — React app: discovery deck, saved issues, contribution tracker, project directory, registration form, and maintainer workspace.
 - `src/shared/types.ts` — types shared between Worker and web.
-- `migrations/` — D1 schema.
-- `test/` — vitest suites (scoring, session, github, cache, ai).
+- `src/worker/types.ts` — worker-only types: `Bindings`, `Variables`, `SessionData` (access token never reaches the web bundle).
+- `migrations/` — D1 schema (0001 core, 0002 contributions, 0003 steps, 0004 plan provenance, 0005 projects).
+- `test/` — vitest suites (pagination, list filters, scoring and score breakdown, public API, repository URLs, session, GitHub, cache, AI) plus the Playwright audits (`*-audit.mjs`) and e2e flows (`*-e2e.mjs`).
 
 ## How it works
 
