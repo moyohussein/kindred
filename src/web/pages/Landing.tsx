@@ -30,7 +30,6 @@ export function Landing() {
             <span className="brand-mark" aria-hidden="true">k.</span>
             <span className="brand-name">kindred<span>.</span></span>
           </a>
-          <a href="/auth/login?next=%2Fprojects%2Fnew" className="landing-project-link">Register a project <span aria-hidden="true">↗</span></a>
         </div>
 
         <section className="landing-copy">
