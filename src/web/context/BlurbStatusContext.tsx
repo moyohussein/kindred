@@ -5,14 +5,8 @@ import { useBlurbMutation } from '../api/mutations'
 import { patchMatchBlurb } from '../api/queries'
 import type { BlurbStatus } from '../components/MatchList'
 
-interface BlurbData {
-  blurb: string
-  steps: string[]
-}
-
 interface BlurbStatusContextValue {
   blurbStatuses: Record<string, BlurbStatus>
-  blurbData: Record<string, BlurbData>
   startBlurb: (issueId: string) => void
 }
 
@@ -26,7 +20,6 @@ const BlurbStatusContext = createContext<BlurbStatusContextValue | null>(null)
 export function BlurbStatusProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const [blurbStatuses, setBlurbStatuses] = useState<Record<string, BlurbStatus>>({})
-  const [blurbData, setBlurbData] = useState<Record<string, BlurbData>>({})
   const blurbMutation = useBlurbMutation()
 
   // Issues that already have a blurb request in flight or completed. Guards
@@ -43,7 +36,6 @@ export function BlurbStatusProvider({ children }: { children: ReactNode }) {
 
       blurbMutation.mutate(issueId, {
         onSuccess: (data) => {
-          setBlurbData((prev) => ({ ...prev, [issueId]: { blurb: data.blurb, steps: data.steps } }))
           setBlurbStatuses((prev) => ({ ...prev, [issueId]: 'done' }))
           patchMatchBlurb(queryClient, issueId, data.blurb, data.steps)
         },
@@ -59,8 +51,8 @@ export function BlurbStatusProvider({ children }: { children: ReactNode }) {
   )
 
   const value = useMemo(
-    () => ({ blurbStatuses, blurbData, startBlurb }),
-    [blurbStatuses, blurbData, startBlurb],
+    () => ({ blurbStatuses, startBlurb }),
+    [blurbStatuses, startBlurb],
   )
 
   return <BlurbStatusContext.Provider value={value}>{children}</BlurbStatusContext.Provider>

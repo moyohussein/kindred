@@ -1,5 +1,5 @@
 import {
-  motion,
+  m,
   useMotionValue,
   useTransform,
   animate,
@@ -71,7 +71,6 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle | null, SwipeDeckProps>(
     function handleDragEnd(_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) {
       const travelled = info.offset.x
       const speed = info.velocity.x
-      console.log('DRAGDEBUG', JSON.stringify({ travelled, speed }))
       if (travelled > SWIPE_THRESHOLD || (travelled > FLICK_OFFSET && speed > FLICK_VELOCITY)) {
         dismissCard('right')
       } else if (travelled < -SWIPE_THRESHOLD || (travelled < -FLICK_OFFSET && speed < -FLICK_VELOCITY)) {
@@ -108,7 +107,7 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle | null, SwipeDeckProps>(
 
     return (
       <div className="card-stack">
-        <motion.div
+        <m.div
           key={card.id}
           className="card-slot"
           style={{
@@ -125,7 +124,7 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle | null, SwipeDeckProps>(
           transition={{ duration: UNDO_MS / 1000, ease: [0.22, 0.61, 0.36, 1] }}
         >
           <IssueCardComponent issue={card} dragX={dragX} />
-        </motion.div>
+        </m.div>
       </div>
     )
   },

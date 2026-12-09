@@ -1988,12 +1988,13 @@ kbd {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1.06fr) minmax(360px, .94fr);
+  grid-template-rows: auto 1fr;
   align-items: center;
-  gap: clamp(36px, 7vw, 110px);
+  gap: clamp(24px, 4vw, 56px) clamp(36px, 7vw, 110px);
   width: min(1240px, 100%);
   flex: 1 1 auto;
   margin: 0 auto;
-  padding: 48px 60px;
+  padding: 36px 60px 56px;
 }
 
 .landing-brand {
@@ -2005,7 +2006,7 @@ kbd {
 
 .landing-copy {
   max-width: 620px;
-  padding-top: 48px;
+  padding-top: 0;
 }
 
 .landing-copy .overline {
@@ -2360,8 +2361,7 @@ kbd {
 }
 
 @media (max-width: 960px) {
-  .landing-shell { gap: 35px; padding-right: 38px; padding-left: 38px; }
-  .landing-brand { left: 38px; }
+  .landing-shell { gap: 24px 35px; padding-right: 38px; padding-left: 38px; }
 }
 
 @media (max-width: 760px) {
@@ -2437,9 +2437,11 @@ kbd {
     flex-direction: column;
     align-items: stretch;
     gap: 30px;
-    padding: 105px 22px 38px;
+    padding: 32px 22px 38px;
   }
-  .landing-brand { top: 27px; left: 22px; }
+  .landing-header-row {
+    padding-bottom: 20px;
+  }
   .landing-copy { padding-top: 0; }
   .landing-copy h1 { font-size: clamp(42px, 10vw, 58px); letter-spacing: -2.5px; }
   .landing-description { font-size: 13px; }
@@ -2473,7 +2475,6 @@ kbd {
   .match-actions { flex-wrap: wrap; }
   .small-action { flex: 1; }
   .landing-shell { padding-right: 17px; padding-left: 17px; }
-  .landing-brand { left: 17px; }
   .landing-copy h1 { font-size: 42px; }
   .site-footer-inner { padding: 20px 17px 24px; }
   .art-topline { font-size: 8px; }
@@ -3814,7 +3815,22 @@ kbd {
 }
 
 
-.landing-header-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.landing-header-row {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Inside the header row the brand is in-flow, not absolutely positioned */
+.landing-header-row .landing-brand {
+  position: static;
+  margin: 0;
+}
+
 .landing-project-link { color: var(--green); font-size: 11px; font-weight: 800; text-decoration: none; }
 .landing-project-link:hover { color: var(--green-deep); text-decoration: underline; }
 

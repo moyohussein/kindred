@@ -10,6 +10,7 @@ import { SwipeDeck, type SwipeDeckHandle } from '../components/SwipeDeck'
 import { EmptyState } from '../components/EmptyState'
 import { useIssues } from '../hooks/useIssues'
 import { useAuth } from '../hooks/useAuth'
+import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
 import { useBlurbStatus } from '../context/BlurbStatusContext'
 import type { IssueCard } from '../../shared/types'
 
@@ -40,7 +41,7 @@ export function Swipe() {
   })
 
   const activeIssue = queue[0]
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const prefersReducedMotion = usePrefersReducedMotion()
 
   // The worker returns the rules behind the score, so the rail explains the
   // same arithmetic instead of re-deriving it here.

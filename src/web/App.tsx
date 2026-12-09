@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { LazyMotion } from 'framer-motion'
 import { AuthProvider, useAuth } from './hooks/useAuth'
 import { BlurbStatusProvider } from './context/BlurbStatusContext'
 import { Landing } from './pages/Landing'
@@ -65,14 +66,20 @@ function AppRoutes() {
   )
 }
 
+// The motion features (drag, layout, gestures) are a separate chunk, fetched
+// once the shell renders. `strict` keeps everything on the light `m.*` parts.
+const loadMotionFeatures = () => import('./motion-features').then((module) => module.default)
+
 export default function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <BlurbStatusProvider>
-          <AppRoutes />
-        </BlurbStatusProvider>
-      </BrowserRouter>
-    </AuthProvider>
+    <LazyMotion features={loadMotionFeatures} strict>
+      <AuthProvider>
+        <BrowserRouter>
+          <BlurbStatusProvider>
+            <AppRoutes />
+          </BlurbStatusProvider>
+        </BrowserRouter>
+      </AuthProvider>
+    </LazyMotion>
   )
 }

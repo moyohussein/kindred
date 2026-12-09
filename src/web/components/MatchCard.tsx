@@ -14,6 +14,48 @@ interface MatchCardProps {
   onRetry?: (() => void) | undefined
 }
 
+type PlanPhase = 'tracked' | 'loading' | 'missing' | 'missing-retry' | 'ready'
+
+interface PlanStatus {
+  message: string
+  tone: 'is-tracked' | 'is-loading' | 'is-error'
+  canRetry: boolean
+}
+
+/**
+ * One decision about what the plan area shows. These used to be separate
+ * conditions in the markup, which made it easy for two of them to be true at
+ * the same time.
+ */
+function resolvePlanPhase(
+  trackedStatus: ContributionStatus | null | undefined,
+  blurbStatus: MatchCardProps['blurbStatus'],
+  hasBlurb: boolean,
+  canRetry: boolean,
+): PlanPhase {
+  if (trackedStatus !== undefined && trackedStatus !== null) return 'tracked'
+  if (blurbStatus === 'loading') return 'loading'
+  if (hasBlurb) return 'ready'
+  return canRetry ? 'missing-retry' : 'missing'
+}
+
+const PLAN_INACTIVE = { canRetry: false } as const
+
+function planStatusFor(phase: PlanPhase): PlanStatus | null {
+  switch (phase) {
+    case 'tracked':
+      return { message: 'In your workspace', tone: 'is-tracked', ...PLAN_INACTIVE }
+    case 'loading':
+      return { message: 'Generating a contribution plan\u2026', tone: 'is-loading', ...PLAN_INACTIVE }
+    case 'missing':
+      return { message: 'No plan yet', tone: 'is-error', ...PLAN_INACTIVE }
+    case 'missing-retry':
+      return { message: 'No plan yet', tone: 'is-error', canRetry: true }
+    case 'ready':
+      return null
+  }
+}
+
 function formatSavedDate(value: number): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return 'Saved issue'
@@ -23,6 +65,11 @@ function formatSavedDate(value: number): string {
 export function MatchCard({ match, blurbStatus, trackedStatus, onRemove, onStart, onRetry }: MatchCardProps) {
   const blurb = match.blurb
   const steps = match.steps ?? []
+  const phase = resolvePlanPhase(trackedStatus, blurbStatus, blurb !== null, onRetry !== undefined)
+  const planStatus = planStatusFor(phase)
+  const statusMessage = phase === 'tracked' && trackedStatus !== undefined && trackedStatus !== null
+    ? `In your workspace \u00b7 ${STATUS_LABELS[trackedStatus]}`
+    : planStatus?.message
 
   return (
     <article className="match-card">
@@ -53,21 +100,16 @@ export function MatchCard({ match, blurbStatus, trackedStatus, onRemove, onStart
 
         {/* Only states the user can act on are shown here; a ready plan is the
             normal case, so it does not get a line of its own. */}
-        {trackedStatus !== undefined && trackedStatus !== null ? (
-          <p className="match-plan-status is-tracked">
-            In your workspace · {STATUS_LABELS[trackedStatus]}
+        {planStatus !== null && (
+          <p
+            className={`match-plan-status ${planStatus.tone}`}
+            aria-live={phase === 'tracked' ? undefined : 'polite'}
+          >
+            {statusMessage}
           </p>
-        ) : blurbStatus === 'loading' ? (
-          <p className="match-plan-status is-loading" aria-live="polite">
-            Generating a contribution plan…
-          </p>
-        ) : blurb === null ? (
-          <p className="match-plan-status is-error" aria-live="polite">
-            No plan yet
-          </p>
-        ) : null}
+        )}
 
-        {blurb === null && blurbStatus === 'error' && onRetry !== undefined && (
+        {planStatus?.canRetry === true && onRetry !== undefined && (
           <Button onClick={onRetry} className="small-action plan-retry">
             Try generating again
           </Button>

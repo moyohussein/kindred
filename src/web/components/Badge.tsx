@@ -5,12 +5,12 @@ interface BadgeProps {
 }
 
 const BADGE_CONFIG = {
-  ghost: {
+  quiet: {
     label: 'Quiet',
     title: 'No activity for more than 90 days',
     className: 'tag-neutral',
   },
-  cursed: {
+  unassigned: {
     label: 'Unassigned',
     title: 'No comments and no assignee',
     className: 'tag-good',
@@ -27,7 +27,11 @@ const BADGE_CONFIG = {
 }>
 
 export function Badge({ type }: BadgeProps) {
-  const { label, title, className } = BADGE_CONFIG[type]
+  // Saved issues keep the badge codes they were stored with, so a row from an
+  // older vocabulary must render nothing rather than crash the card.
+  const config: (typeof BADGE_CONFIG)[BadgeType] | undefined = BADGE_CONFIG[type]
+  if (config === undefined) return null
+  const { label, title, className } = config
 
   return (
     <span className={`tag ${className}`} title={title}>
