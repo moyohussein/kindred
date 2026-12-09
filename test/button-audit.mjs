@@ -454,7 +454,7 @@ const run = async () => {
     check('Mobile: menu opens (aria-expanded)',
       (await menuBtn.getAttribute('aria-expanded')) === 'true' && (await panel.isVisible()))
     check('Mobile: menu lists the navigation items',
-      (await p4.page.getByRole('menuitem').count()) === 8,
+      (await p4.page.getByRole('menuitem').count()) === 7,
       `${await p4.page.getByRole('menuitem').count()} items`)
     check('Mobile: sidebar drawer is gone',
       (await p4.page.locator('.sidebar.sidebar-open, .mobile-backdrop').count()) === 0)

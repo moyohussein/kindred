@@ -209,7 +209,6 @@ await auditRoute('Workspace', '/contributions/9201', {
   },
 })
 await auditRoute('Skipped', '/skipped')
-await auditRoute('Projects', '/projects')
 await auditRoute('My projects', '/projects/mine')
 await auditRoute('Register project', '/projects/new')
 await auditRoute('Project detail', '/projects/kindred', {

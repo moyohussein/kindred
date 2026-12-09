@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
 import { Button } from '@ui-sdk/react/button'
 import { SiteFooter } from '../components/SiteFooter'
@@ -30,7 +30,7 @@ export function Landing() {
             <span className="brand-mark" aria-hidden="true">k.</span>
             <span className="brand-name">kindred<span>.</span></span>
           </a>
-          <Link to="/projects" className="landing-project-link">Explore projects <span aria-hidden="true">↗</span></Link>
+          <a href="/auth/login?next=%2Fprojects%2Fnew" className="landing-project-link">Register a project <span aria-hidden="true">↗</span></a>
         </div>
 
         <section className="landing-copy">
@@ -96,12 +96,12 @@ export function Landing() {
 
       <section className="landing-projects" aria-label="Projects registered on Kindred">
         <div className="landing-projects-headline">
-          <p className="overline">THE KINDRED DIRECTORY</p>
+          <p className="overline">REGISTERED ON KINDRED</p>
           <p className="landing-projects-count">
             {!directoryLoaded
               ? 'Loading registered projects…'
               : projectCount === 0
-                ? 'The directory is just opening.'
+                ? 'No projects registered yet.'
                 : <><strong>{projectCount.toLocaleString()}</strong> {projectCount === 1 ? 'project is' : 'projects are'} building in the open</>}
           </p>
         </div>
@@ -126,9 +126,9 @@ export function Landing() {
           </p>
         )}
 
-        <Link to={projectCount > 0 ? '/projects' : '/auth/login?next=%2Fprojects%2Fnew'} className="landing-project-link">
-          {projectCount > 0 ? 'Explore the directory' : 'Register a project'} <span aria-hidden="true">→</span>
-        </Link>
+        <a href="/auth/login?next=%2Fprojects%2Fnew" className="landing-project-link">
+          Register a project <span aria-hidden="true">→</span>
+        </a>
       </section>
 
       <SiteFooter />

@@ -38,15 +38,6 @@ function SavedIcon() {
   )
 }
 
-function ProjectsIcon() {
-  return (
-    <svg className="nav-icon" viewBox="0 0 24 24" {...stroke} aria-hidden="true">
-      <path d="M3.5 7.5h6l2 2h9v9.2a1.8 1.8 0 0 1-1.8 1.8H5.3a1.8 1.8 0 0 1-1.8-1.8V7.5Z" />
-      <path d="M3.5 7.5V5.3a1.8 1.8 0 0 1 1.8-1.8h4.2l2 2h7.2a1.8 1.8 0 0 1 1.8 1.8v2.2" />
-    </svg>
-  )
-}
-
 function MyProjectsIcon() {
   return (
     <svg className="nav-icon" viewBox="0 0 24 24" {...stroke} aria-hidden="true">
@@ -92,20 +83,13 @@ export function SignOutIcon() {
 }
 
 /**
- * Which navigation item owns the current URL. `/projects` is a prefix of
- * `/projects/mine`, so a plain prefix match would light up two items at once:
- * the directory owns its own page and each project detail page, while the
- * maintainer workspace owns `/projects/mine` and the registration flow.
+ * Which navigation item owns the current URL. `/projects/mine` also covers the
+ * registration flow and each project detail page, since the maintainer
+ * workspace is the only way into them.
  */
 export function isNavItemActive(to: string, pathname: string): boolean {
-  if (to === '/projects') {
-    return pathname === '/projects'
-      || (pathname.startsWith('/projects/')
-        && !pathname.startsWith('/projects/mine')
-        && !pathname.startsWith('/projects/new'))
-  }
   if (to === '/projects/mine') {
-    return pathname === '/projects/mine' || pathname === '/projects/new'
+    return pathname === '/projects/mine' || pathname.startsWith('/projects/')
   }
   return pathname === to || pathname.startsWith(`${to}/`)
 }
@@ -127,12 +111,6 @@ export const NAV_SECTIONS: NavSection[] = [
         label: 'Saved issues',
         ariaLabel: 'Saved issues',
         icon: <SavedIcon />,
-      },
-      {
-        to: '/projects',
-        label: 'Explore projects',
-        ariaLabel: 'Explore open-source projects',
-        icon: <ProjectsIcon />,
       },
       {
         to: '/projects/mine',

@@ -10,7 +10,7 @@ import { Contributions } from './pages/Contributions'
 import { ContributionWorkspace } from './pages/ContributionWorkspace'
 import { Skipped } from './pages/Skipped'
 import { Profile } from './pages/Profile'
-import { ProjectDirectory, MyProjects } from './pages/Projects'
+import { MyProjects } from './pages/MyProjects'
 import { ProjectRegistration } from './pages/ProjectRegistration'
 import { ProjectDetail } from './pages/ProjectDetail'
 
@@ -57,7 +57,6 @@ function AppRoutes() {
       <Route path="/contributions/:issueId" element={<ProtectedRoute><ContributionWorkspace /></ProtectedRoute>} />
       <Route path="/skipped" element={<ProtectedRoute><Skipped /></ProtectedRoute>} />
       <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-      <Route path="/projects" element={<ProjectDirectory />} />
       <Route path="/projects/mine" element={<ProtectedProjectRoute><MyProjects /></ProtectedProjectRoute>} />
       <Route path="/projects/new" element={<ProtectedProjectRoute><ProjectRegistration /></ProtectedProjectRoute>} />
       <Route path="/projects/:slug" element={<ProjectDetail />} />

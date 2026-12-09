@@ -184,7 +184,7 @@ export function ProjectDetail() {
   if (isError || !project) {
     return (
       <AppLayout section="Project details">
-        <div className="project-error project-error-block" role="alert"><div><h2>Project could not be loaded.</h2><p>{readableError(error)}</p></div><Button type="button" onClick={() => void refetch()}>Try again</Button><Link to="/projects">Back to projects</Link></div>
+        <div className="project-error project-error-block" role="alert"><div><h2>Project could not be loaded.</h2><p>{readableError(error)}</p></div><Button type="button" onClick={() => void refetch()}>Try again</Button><Link to="/projects/mine">Back to my projects</Link></div>
       </AppLayout>
     )
   }
@@ -192,7 +192,7 @@ export function ProjectDetail() {
   return (
     <AppLayout section="Project details">
       <div className="project-detail-page">
-        <Link to="/projects" className="project-back-link">← Explore projects</Link>
+        <Link to="/projects/mine" className="project-back-link">← My projects</Link>
         <header className="project-detail-hero">
           <div className="project-detail-avatar" aria-hidden="true">{project.name.slice(0, 1).toUpperCase()}</div>
           <div className="project-detail-heading">

@@ -9,7 +9,10 @@ Hono (thin route handlers, logic in `src/worker/lib/`). Route handlers share one
 unhandled failure onto the same `{ error: string }` body the web client parses.
 
 Routes: `auth`, `profile`, `issues`, `swipes`, `matches`, `contributions`, `projects` (under
-`/api/*`, session required) and `public-api` (mounted at `/public`, no session).
+`/api/*`, session required) and `public-api` (mounted at `/public`, no session). The web app has no
+public project directory: `/projects/mine` (maintainer workspace), `/projects/new` (registration) and
+`/projects/:slug` (project detail) are the project pages, and `/public/projects` serves the same data
+to agents.
 
 ## Frontend
 Vite + React 19 + Tailwind CSS 4 + framer-motion, served from the same Worker via Workers Static Assets with SPA fallback.

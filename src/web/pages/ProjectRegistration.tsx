@@ -114,7 +114,7 @@ export function ProjectRegistration() {
   return (
     <AppLayout section="Register project">
       <div className="project-form-page">
-        <Link to="/projects" className="project-back-link">← Back to projects</Link>
+        <Link to="/projects/mine" className="project-back-link">← Back to my projects</Link>
         <header className="project-form-heading">
           <p className="overline">FOR PROJECT MAINTAINERS</p>
           <h1>Bring your project<br /><span>to Kindred.</span></h1>

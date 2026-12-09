@@ -115,7 +115,7 @@ npx wrangler deploy  # uploads worker + static assets
 ## Project layout
 
 - `src/worker/` — Hono app: routes for auth, discovery, contributions, registered projects, and the public directory; GitHub Projects V2 GraphQL operations live in `src/worker/lib/projects-github.ts`.
-- `src/web/` — React app: discovery deck, saved issues, contribution tracker, project directory, registration form, and maintainer workspace.
+- `src/web/` — React app: discovery deck, saved issues, contribution tracker, project registration form, project detail page, and maintainer workspace (`/projects/mine`).
 - `src/shared/types.ts` — types shared between Worker and web.
 - `src/worker/types.ts` — worker-only types: `Bindings`, `Variables`, `SessionData` (access token never reaches the web bundle).
 - `migrations/` — D1 schema (0001 core, 0002 contributions, 0003 steps, 0004 plan provenance, 0005 projects).
@@ -145,9 +145,9 @@ npx wrangler deploy  # uploads worker + static assets
    write operations or production automation.
 
 
-## Kindred project directory
+## Registered projects (API)
 
-- `GET /public/projects` lists published project profiles without sign-in. Optional query parameters: `q`, `category`, and `language`.
+- `GET /public/projects` lists published project profiles without sign-in. Optional query parameters: `q`, `category`, and `language`. The web app has no public directory page; these endpoints back the signed-in maintainer workspace and agents.
 - `GET /public/projects/:slug` returns a public project profile.
 - `GET /public/projects/:slug/issues` reads open issues from the connected public repository.
 - Registration and maintainer actions require GitHub sign-in at `/projects/new`. Kindred verifies the authenticated user's repository permission before publishing. Only public, non-archived repositories with `ADMIN`, `MAINTAIN`, or `WRITE` access qualify. `/auth/connect-repositories` requests `read:user public_repo read:org` only when repository verification needs the additional access. The `public_repo` scope includes read/write access to public repositories. The `read:org` scope reads organization membership.

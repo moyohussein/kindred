@@ -13,7 +13,7 @@ const globalRoot = execSync('npm root -g').toString().trim()
 const { chromium } = await import(pathToFileURL(join(globalRoot, 'playwright', 'index.mjs')).href)
 
 // Workspace (5) + History + Account; update when a section is added.
-const NAV_ITEM_COUNT = 7
+const NAV_ITEM_COUNT = 6
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:8787'
 const COOKIE = process.env.COOKIE

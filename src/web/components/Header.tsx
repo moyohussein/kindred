@@ -27,9 +27,7 @@ export function Header() {
   // invalidate it, so there is no event bus to keep in sync.
   const { data: savedCount = 0 } = useMatchesCountQuery(user !== null)
   const signOutMutation = useSignOutMutation()
-  const navSections = user
-    ? NAV_SECTIONS
-    : [{ id: 'public', title: 'Explore', items: NAV_SECTIONS.flatMap((section) => section.items).filter((item) => item.to === '/projects') }]
+  const navSections = user ? NAV_SECTIONS : []
   const [signOutError, setSignOutError] = useState(false)
 
   async function handleSignOut() {
@@ -55,7 +53,7 @@ export function Header() {
   return (
     <>
       <aside className="sidebar" aria-label="Main navigation">
-        <NavLink to={user ? '/swipe' : '/projects'} className="brand" aria-label="Kindred home">
+        <NavLink to={user ? '/swipe' : '/'} className="brand" aria-label="Kindred home">
           <span className="brand-mark" aria-hidden="true">k.</span>
           <span className="brand-name">kindred<span>.</span></span>
         </NavLink>
@@ -111,7 +109,7 @@ export function Header() {
       </aside>
 
       <div className="mobile-topbar">
-        <NavLink to={user ? '/swipe' : '/projects'} className="brand" aria-label="Kindred home">
+        <NavLink to={user ? '/swipe' : '/'} className="brand" aria-label="Kindred home">
           <span className="brand-mark" aria-hidden="true">k.</span>
           <span className="brand-name">kindred<span>.</span></span>
         </NavLink>
