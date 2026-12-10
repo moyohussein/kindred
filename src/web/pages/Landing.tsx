@@ -10,8 +10,9 @@ export function Landing() {
   const hasError = params.get('error') === 'auth_failed'
   // Public directory count, used as the teaser that shows other people are here.
   const { data: directory, isSuccess: directoryLoaded } = useProjectDirectoryQuery()
-  const projectCount = directory?.total ?? 0
-  const featuredProjects = (directory?.projects ?? []).slice(0, 4)
+  const directoryPages = directory?.pages ?? []
+  const projectCount = directoryPages[0]?.total ?? 0
+  const featuredProjects = directoryPages.flatMap((page) => page.projects).slice(0, 4)
 
   return (
     <div className="landing-page">

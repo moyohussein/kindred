@@ -6,6 +6,15 @@ import { buildScoreBreakdown, getBadges } from '../lib/scoring'
 import { ISSUES_PER_PAGE, loadIssuePage } from '../lib/feed'
 import { buildPageInfo } from '../lib/pagination'
 import { MAX_PUBLIC_PAGE, readPublicIssuesQuery, toProfile } from '../lib/public-query'
+import {
+  labelFacet,
+  matchesProjectIssue,
+  paginateIssues,
+  projectFilterConditions,
+  readProjectFilter,
+  readProjectIssueFilter,
+} from '../lib/project-query'
+import { pageFromRequest } from '../lib/pagination'
 import type { IssueCard } from '../../shared/types'
 import type { Bindings } from '../types'
 
@@ -175,33 +184,29 @@ function publicProject(row: PublicProjectRow): KindredProject {
 // Public Kindred project directory. Responses include the public GitHub maintainer
 // handle, but omit private board IDs and account-specific management metadata.
 publicApi.get('/projects', async (c) => {
-  const search = (c.req.query('q') ?? '').trim().slice(0, 80)
-  const category = (c.req.query('category') ?? '').trim()
-  const language = (c.req.query('language') ?? '').trim().slice(0, 40)
-  const allowedCategories = ['developer-tools', 'web', 'mobile', 'ai-data', 'infrastructure', 'education', 'community', 'other']
-  if (category && !allowedCategories.includes(category)) return c.json({ error: 'invalid_category' }, 400)
+  const parsed = readProjectFilter(new URL(c.req.url).searchParams)
+  if (!parsed.ok) return c.json({ error: parsed.error }, 400)
+  const { limit, offset } = pageFromRequest(c.req.url)
 
-  const conditions = [`status = 'published'`]
-  const params: string[] = []
-  if (search) {
-    conditions.push('(name LIKE ? OR tagline LIKE ? OR description LIKE ? OR repo_full_name LIKE ?)')
-    const term = `%${search}%`
-    params.push(term, term, term, term)
-  }
-  if (category) {
-    conditions.push('category = ?')
-    params.push(category)
-  }
-  if (language) {
-    conditions.push('(primary_language = ? OR EXISTS (SELECT 1 FROM json_each(skills_json) WHERE lower(value) = lower(?)))')
-    params.push(language, language)
-  }
+  // The public listing has no table alias, so the lib is asked for `kindred_projects`.
+  const { conditions, params } = projectFilterConditions(parsed.filter, 'kindred_projects')
+  const where = [`status = 'published'`, ...conditions].join(' AND ')
+
+  const totalRow = await c.env.DB.prepare(
+    `SELECT COUNT(*) AS total FROM kindred_projects WHERE ${where}`,
+  ).bind(...params).first<{ total: number }>()
+  const total = totalRow?.total ?? 0
 
   const result = await c.env.DB.prepare(
-    `SELECT ${PUBLIC_PROJECT_SELECT} FROM kindred_projects WHERE ${conditions.join(' AND ')} ORDER BY published_at DESC, stars DESC LIMIT 60`,
-  ).bind(...params).all<PublicProjectRow>()
-  const list = result.results.map(publicProject)
-  return c.json({ projects: list, total: list.length })
+    `SELECT ${PUBLIC_PROJECT_SELECT} FROM kindred_projects WHERE ${where}
+      ORDER BY published_at DESC, stars DESC LIMIT ? OFFSET ?`,
+  ).bind(...params, limit, offset).all<PublicProjectRow>()
+
+  return c.json({
+    projects: result.results.map(publicProject),
+    total,
+    page: buildPageInfo(limit, offset, total),
+  })
 })
 
 publicApi.get('/projects/:slug', async (c) => {
@@ -217,9 +222,16 @@ publicApi.get('/projects/:slug/issues', async (c) => {
     'SELECT repo_full_name FROM kindred_projects WHERE slug = ? AND status = \'published\' LIMIT 1',
   ).bind(c.req.param('slug')).first<{ repo_full_name: string }>()
   if (!row) return c.json({ error: 'project_not_found' }, 404)
+  const filter = readProjectIssueFilter(new URL(c.req.url).searchParams)
+  const { limit, offset } = pageFromRequest(c.req.url)
   try {
-    const issues = await getRepositoryIssues(c.env.GITHUB_TOKEN ?? '', row.repo_full_name)
-    return c.json({ issues })
+    const all = await getRepositoryIssues(c.env.GITHUB_TOKEN ?? '', row.repo_full_name)
+    const matching = all.filter((issue) => matchesProjectIssue(issue, filter))
+    return c.json({
+      issues: paginateIssues(matching, limit, offset),
+      page: buildPageInfo(limit, offset, matching.length),
+      facets: { labels: labelFacet(all) },
+    })
   } catch (error) {
     console.error('Public project issues failed:', error)
     return c.json({ error: 'Could not load repository issues right now.' }, 502)

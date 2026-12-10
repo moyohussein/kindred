@@ -1,34 +1,50 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiRequest, queryString } from './client'
 import { queryKeys } from './keys'
+import { PAGE_SIZE } from './queries'
+import type { ProjectFilterKey, ProjectIssueFilterKey } from './keys'
 import type {
   GitHubProjectBoard,
   GitHubProjectBoardDetail,
   KindredProject,
-  ProjectIssue,
+  ProjectIssuesResponse,
+  ProjectListResponse,
   ProjectRepositoryVerification,
 } from '../../shared/types'
 
-interface ProjectListResponse {
-  projects: KindredProject[]
-  total: number
+function projectParams(filter: ProjectFilterKey, offset: number) {
+  return queryString({
+    q: filter.q?.trim() ? filter.q.trim() : undefined,
+    category: filter.category && filter.category !== 'all' ? filter.category : undefined,
+    language: filter.language && filter.language !== 'all' ? filter.language : undefined,
+    limit: PAGE_SIZE,
+    offset,
+  })
 }
 
-export function useProjectDirectoryQuery(filters: { q?: string; category?: string; language?: string } = {}) {
-  const q = filters.q?.trim() ?? ''
-  const category = filters.category ?? ''
-  const language = filters.language ?? ''
-  return useQuery({
-    queryKey: queryKeys.projectDirectory(q, category, language),
-    queryFn: ({ signal }) => apiRequest<ProjectListResponse>(`/public/projects${queryString({ q, category, language })}`, { signal }),
+/**
+ * Public directory. Filtering and paging run in the worker, so a search covers
+ * every published project rather than the pages already loaded.
+ */
+export function useProjectDirectoryQuery(filter: ProjectFilterKey = {}) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.projectDirectory(filter),
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) =>
+      apiRequest<ProjectListResponse>(`/public/projects${projectParams(filter, pageParam)}`, { signal }),
+    getNextPageParam: (last) => last.page?.nextOffset ?? undefined,
     staleTime: 60_000,
   })
 }
 
-export function useMyProjectsQuery() {
-  return useQuery({
-    queryKey: queryKeys.projectsMine,
-    queryFn: ({ signal }) => apiRequest<ProjectListResponse>('/api/projects/mine', { signal }),
+/** The signed-in user's projects, with the same search and paging contract. */
+export function useMyProjectsQuery(filter: ProjectFilterKey = {}) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.projectsMine(filter),
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) =>
+      apiRequest<ProjectListResponse>(`/api/projects/mine${projectParams(filter, pageParam)}`, { signal }),
+    getNextPageParam: (last) => last.page?.nextOffset ?? undefined,
     staleTime: 30_000,
   })
 }
@@ -49,11 +65,32 @@ export function useProjectQuery(slug: string) {
   })
 }
 
-export function useProjectIssuesQuery(slug: string, enabled = true) {
-  return useQuery({
-    queryKey: queryKeys.projectIssues(slug),
+/**
+ * Open issues for a project, with server-side search, label filter and paging.
+ * Signed-in visitors use the session token (a higher GitHub quota) and fall
+ * back to the public endpoint when the session has expired.
+ */
+export function useProjectIssuesQuery(slug: string, filter: ProjectIssueFilterKey = {}, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.projectIssues(slug, filter),
     enabled: enabled && slug.length > 0,
-    queryFn: ({ signal }) => apiRequest<{ issues: ProjectIssue[] }>(`/public/projects/${encodeURIComponent(slug)}/issues`, { signal }),
+    initialPageParam: 0,
+    queryFn: async ({ pageParam, signal }) => {
+      const search = queryString({
+        q: filter.q?.trim() ? filter.q.trim() : undefined,
+        label: filter.label && filter.label !== 'all' ? filter.label : undefined,
+        limit: PAGE_SIZE,
+        offset: pageParam,
+      })
+      const encoded = encodeURIComponent(slug)
+      try {
+        return await apiRequest<ProjectIssuesResponse>(`/api/projects/${encoded}/issues${search}`, { signal })
+      } catch (error) {
+        if (!(error instanceof Error) || !('status' in error) || error.status !== 401) throw error
+        return apiRequest<ProjectIssuesResponse>(`/public/projects/${encoded}/issues${search}`, { signal })
+      }
+    },
+    getNextPageParam: (last) => last.page?.nextOffset ?? undefined,
     staleTime: 60_000,
   })
 }

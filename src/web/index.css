@@ -3685,7 +3685,7 @@ kbd {
 .project-detail-meta { display: flex; flex-wrap: wrap; gap: 13px; margin-top: 10px; color: #87938a; font-size: 9.5px; }
 .project-detail-meta a { color: var(--green); font-weight: 750; text-decoration: none; }
 .project-detail-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.project-detail-stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; margin: 13px 0 18px; }
+.project-detail-stats { display: grid; grid-template-columns: repeat(auto-fit,minmax(132px,1fr)); gap: 10px; margin: 13px 0 18px; }
 .project-detail-stats > div { display: grid; gap: 4px; padding: 13px 15px; background: var(--paper); border: 1px solid var(--line); border-radius: 11px; }
 .project-detail-stats span { color: #88938a; font-size: 9.5px; font-weight: 700; }
 .project-detail-stats strong { color: var(--ink); font-size: 17px; font-weight: 850; letter-spacing: -.045em; }
@@ -3699,6 +3699,13 @@ kbd {
 .project-topic-row { margin-top: 14px; }
 .project-detail-subsection { margin-top: 20px; }
 .project-detail-subsection h3 { margin: 0 0 9px; color: #526057; font-size: 10.5px; font-weight: 850; }
+.project-issue-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px;
+  gap: 10px;
+  margin: 4px 0 14px;
+}
+.project-load-more { display: flex; justify-content: center; margin-top: 18px; }
 .project-issue-list { display: grid; }
 .project-issue-row { display: flex; align-items: flex-start; gap: 11px; padding: 13px 0; border-top: 1px solid #edf0ea; }
 .project-issue-icon { display: grid; flex: 0 0 auto; place-items: center; width: 26px; height: 26px; color: var(--green); background: #edf4e9; border-radius: 8px; font-size: 12px; font-weight: 800; }
@@ -3777,6 +3784,7 @@ kbd {
   .project-section-heading { align-items: flex-start; flex-direction: column; gap: 10px; }
   .project-section-heading h2 { font-size: 20px; }
   .project-filters { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .project-issue-filters { grid-template-columns: minmax(0,1fr); }
   .project-search-field { grid-column: 1 / -1; }
   .project-results-line { font-size: 9.5px; }
   .project-card { padding: 16px; }

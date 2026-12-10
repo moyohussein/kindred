@@ -232,6 +232,21 @@ export interface KindredProject {
   githubProject: LinkedGitHubProject | null
 }
 
+export interface ProjectListResponse {
+  projects: KindredProject[]
+  total: number
+  page: PageInfo
+  /** Languages present across every published project, for the filter picker. */
+  facets?: { languages: Array<{ name: string; count: number }> }
+}
+
+export interface ProjectIssuesResponse {
+  issues: ProjectIssue[]
+  page: PageInfo
+  /** Labels present across the repository's open issues, for the filter picker. */
+  facets?: { labels: Array<{ name: string; count: number }> }
+}
+
 export interface LinkedGitHubProject {
   id: string
   title: string

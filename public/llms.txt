@@ -121,7 +121,67 @@ There is no authentication, so it cannot read or write anything tied to a person
 
 The human app at the base URL does all of the above behind GitHub OAuth.
 
-### Notes for agents
+## GET /public/projects
+
+The registered project directory: public repositories whose maintainers published a Kindred
+profile. No authentication, no per-user data.
+
+### Query parameters
+
+| Param | Values | Default |
+| --- | --- | --- |
+| `q` | free text, ≤ 80 chars — matches name, tagline, description and `owner/repo` | none |
+| `category` | `developer-tools`, `web`, `mobile`, `ai-data`, `infrastructure`, `education`, `community`, `other` | all |
+| `language` | exact primary language or one of the project's skills | all |
+| `limit` | 1–50 | 20 |
+| `offset` | ≥ 0 | 0 |
+
+```bash
+curl 'https://kindred.aqmhussein.workers.dev/public/projects?q=cache&category=developer-tools&limit=5'
+```
+
+### Response
+
+```json
+{
+  "projects": [
+    {
+      "id": "…", "slug": "kindred-696abe", "name": "Kindred",
+      "tagline": "…", "description": "…", "category": "developer-tools",
+      "websiteUrl": "https://…", "repoFullName": "owner/repo", "repoUrl": "https://github.com/owner/repo",
+      "defaultBranch": "main", "primaryLanguage": "TypeScript", "licenseSpdx": "MIT",
+      "stars": 12, "forks": 3, "openIssues": 40,
+      "topics": ["…"], "skills": ["…"], "contributionTypes": ["features"],
+      "createdAt": 1730000000000, "publishedAt": 1730000000000,
+      "maintainerRole": null, "githubProject": null
+    }
+  ],
+  "total": 42,
+  "page": { "limit": 5, "offset": 0, "total": 42, "nextOffset": 5 }
+}
+```
+
+`total` counts every project matching the filter, so paging is stable even as you filter.
+`nextOffset` is `null` on the last page. An unknown `category` returns
+`400 { "error": "invalid_category" }`.
+
+## GET /public/projects/:slug
+
+One published project, or `404 { "error": "project_not_found" }`.
+
+## GET /public/projects/:slug/issues
+
+The repository's open issues, with the same `limit`/`offset` paging contract plus:
+
+| Param | Values |
+| --- | --- |
+| `q` | free text over title and labels, or `#12` / `12` for one issue number |
+| `label` | exact label, e.g. `good first issue` |
+
+The response is `{ issues, page, facets: { labels } }`; `facets.labels` lists the labels the
+filter picker should offer, counted across all open issues rather than the page.
+
+## Notes for agents
 
 - Prefer 1–2 languages per call; each language is a separate GitHub search.
 - `bodyExcerpt` is enough to triage; open `url` for the full thread before acting.

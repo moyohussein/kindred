@@ -1,6 +1,15 @@
 import { Hono, type Context } from 'hono'
 import { z } from 'zod'
 import { generateId } from '../lib/session'
+import { buildPageInfo, pageFromRequest } from '../lib/pagination'
+import {
+  labelFacet,
+  matchesProjectIssue,
+  paginateIssues,
+  projectFilterConditions,
+  readProjectFilter,
+  readProjectIssueFilter,
+} from '../lib/project-query'
 import {
   addIssueToGitHubProject,
   getGitHubProjectBoard,
@@ -133,10 +142,6 @@ function slugPart(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'project'
 }
 
-function isProjectCategory(value: string): value is ProjectCategory {
-  return (CATEGORIES as readonly string[]).includes(value)
-}
-
 async function findProjectBySlug(db: D1Database, slug: string, userId: string): Promise<ProjectRow | null> {
   return db.prepare(
     `SELECT ${PROJECT_SELECT}, m.role AS maintainer_role
@@ -165,51 +170,79 @@ function githubError(c: Context<AppEnv>, error: unknown) {
   return c.json({ error: 'The project request failed. Please try again.' }, 502)
 }
 
-// GET /api/projects — published directory. Search and filters are server-side.
+// GET /api/projects — published directory. Search, filters and paging are
+// server-side, so they describe the whole table and not the loaded page.
 projects.get('/', async (c) => {
-  const search = (c.req.query('q') ?? '').trim().slice(0, 80)
-  const category = c.req.query('category') ?? ''
-  const language = (c.req.query('language') ?? '').trim().slice(0, 40)
-  if (category && !isProjectCategory(category)) return c.json({ error: 'invalid_category' }, 400)
+  const parsed = readProjectFilter(new URL(c.req.url).searchParams)
+  if (!parsed.ok) return c.json({ error: parsed.error }, 400)
+  const { limit, offset } = pageFromRequest(c.req.url)
 
-  const conditions = [`p.status = 'published'`]
-  const params: (string | number)[] = []
-  if (search) {
-    conditions.push('(p.name LIKE ? OR p.tagline LIKE ? OR p.description LIKE ? OR p.repo_full_name LIKE ?)')
-    const term = `%${search}%`
-    params.push(term, term, term, term)
-  }
-  if (category) {
-    conditions.push('p.category = ?')
-    params.push(category)
-  }
-  if (language) {
-    conditions.push('(p.primary_language = ? OR EXISTS (SELECT 1 FROM json_each(p.skills_json) WHERE lower(value) = lower(?)))')
-    params.push(language, language)
-  }
+  const { conditions, params } = projectFilterConditions(parsed.filter)
+  const where = [`p.status = 'published'`, ...conditions].join(' AND ')
+
+  const totalRow = await c.env.DB.prepare(
+    `SELECT COUNT(*) AS total FROM kindred_projects p WHERE ${where}`,
+  ).bind(...params).first<{ total: number }>()
+  const total = totalRow?.total ?? 0
 
   const { results } = await c.env.DB.prepare(
     `SELECT ${PROJECT_SELECT}, NULL AS maintainer_role
        FROM kindred_projects p
-      WHERE ${conditions.join(' AND ')}
+      WHERE ${where}
       ORDER BY p.published_at DESC, p.stars DESC
-      LIMIT 60`,
-  ).bind(...params).all<ProjectRow>()
+      LIMIT ? OFFSET ?`,
+  ).bind(...params, limit, offset).all<ProjectRow>()
 
-  return c.json({ projects: results.map((row) => toProject(row)), total: results.length })
+  // The language picker is built from every published project, so choosing one
+  // never hides the other options.
+  const facetRows = await c.env.DB.prepare(
+    `SELECT primary_language AS name, COUNT(*) AS count
+       FROM kindred_projects
+      WHERE status = 'published' AND primary_language IS NOT NULL
+      GROUP BY primary_language ORDER BY count DESC, name ASC LIMIT 20`,
+  ).all<{ name: string; count: number }>()
+
+  return c.json({
+    projects: results.map((row) => toProject(row)),
+    total,
+    page: buildPageInfo(limit, offset, total),
+    facets: { languages: facetRows.results },
+  })
 })
 
 // GET /api/projects/mine — projects the signed-in user can maintain.
 projects.get('/mine', async (c) => {
   const session = c.get('session')
+  const parsed = readProjectFilter(new URL(c.req.url).searchParams)
+  if (!parsed.ok) return c.json({ error: parsed.error }, 400)
+  const { limit, offset } = pageFromRequest(c.req.url)
+
+  const { conditions, params } = projectFilterConditions(parsed.filter)
+  const where = ['m.user_id = ?', ...conditions].join(' AND ')
+  const bindings = [session.userId, ...params]
+
+  const totalRow = await c.env.DB.prepare(
+    `SELECT COUNT(*) AS total
+       FROM kindred_projects p
+       JOIN kindred_project_maintainers m ON m.project_id = p.id
+      WHERE ${where}`,
+  ).bind(...bindings).first<{ total: number }>()
+  const total = totalRow?.total ?? 0
+
   const { results } = await c.env.DB.prepare(
     `SELECT ${PROJECT_SELECT}, m.role AS maintainer_role
        FROM kindred_projects p
        JOIN kindred_project_maintainers m ON m.project_id = p.id
-      WHERE m.user_id = ?
-      ORDER BY p.updated_at DESC`,
-  ).bind(session.userId).all<ProjectRow>()
-  return c.json({ projects: results.map((row) => toProject(row, true)), total: results.length })
+      WHERE ${where}
+      ORDER BY p.updated_at DESC
+      LIMIT ? OFFSET ?`,
+  ).bind(...bindings, limit, offset).all<ProjectRow>()
+
+  return c.json({
+    projects: results.map((row) => toProject(row, true)),
+    total,
+    page: buildPageInfo(limit, offset, total),
+  })
 })
 
 // POST /api/projects/verify — verify repo access before showing the form.
@@ -332,14 +365,22 @@ projects.patch('/:id', async (c) => {
   return c.json({ project: updated ? toProject(updated, true) : null })
 })
 
-// GET /api/projects/:slug/issues — open issues from the registered repository.
+// GET /api/projects/:slug/issues — open issues from the registered repository,
+// with server-side search, label filter and paging.
 projects.get('/:slug/issues', async (c) => {
   const session = c.get('session')
   const project = await findProjectBySlug(c.env.DB, c.req.param('slug'), session.userId)
   if (!project) return c.json({ error: 'project_not_found' }, 404)
+  const filter = readProjectIssueFilter(new URL(c.req.url).searchParams)
+  const { limit, offset } = pageFromRequest(c.req.url)
   try {
-    const issues = await getRepositoryIssues(session.accessToken, project.repo_full_name)
-    return c.json({ issues })
+    const all = await getRepositoryIssues(session.accessToken, project.repo_full_name)
+    const matching = all.filter((issue) => matchesProjectIssue(issue, filter))
+    return c.json({
+      issues: paginateIssues(matching, limit, offset),
+      page: buildPageInfo(limit, offset, matching.length),
+      facets: { labels: labelFacet(all) },
+    })
   } catch (error) {
     return githubError(c, error)
   }

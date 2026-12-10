@@ -212,7 +212,7 @@ export async function getRepositoryIssues(
 ): Promise<ProjectIssue[]> {
   const headers = token.length > 0 ? { ...HEADERS, Authorization: `Bearer ${token}` } : HEADERS
   const response = await fetch(
-    `${GH_API}/repos/${fullName.split('/').map(encodeURIComponent).join('/')}/issues?state=open&per_page=30&sort=updated&direction=desc`,
+    `${GH_API}/repos/${fullName.split('/').map(encodeURIComponent).join('/')}/issues?state=open&per_page=100&sort=updated&direction=desc`,
     { headers },
   )
   if (response.status === 401) throw new GitHubProjectError('GitHub authorization expired. Sign in again.', 401)

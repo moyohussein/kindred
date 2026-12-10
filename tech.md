@@ -32,8 +32,16 @@ Every list is paginated and filtered server-side — never in the browser, so fi
 | `GET /api/matches` | `limit` (≤50), `offset`, `q`, `language` |
 | `GET /api/swipes/skipped` | `limit`, `offset`, `q`, `language` |
 | `GET /api/contributions` | `limit`, `offset`, `q`, `language`, `status` |
+| `GET /api/projects` | `limit`, `offset`, `q`, `category`, `language` |
+| `GET /api/projects/mine` | `limit`, `offset`, `q`, `category`, `language` |
+| `GET /api/projects/:slug/issues` | `limit`, `offset`, `q`, `label` |
+| `GET /public/projects` | `limit`, `offset`, `q`, `category`, `language` |
+| `GET /public/projects/:slug/issues` | `limit`, `offset`, `q`, `label` |
 
-Paged responses carry `page: { limit, offset, total, nextOffset }`; `nextOffset` is `null` on the last page. Helpers: `src/worker/lib/pagination.ts` and `src/worker/lib/list-filter.ts`.
+Paged responses carry `page: { limit, offset, total, nextOffset }`; `nextOffset` is `null` on the last page. Helpers: `src/worker/lib/pagination.ts`, `src/worker/lib/list-filter.ts` (issue snapshots) and
+`src/worker/lib/project-query.ts` (projects and their issues). Project issue lists are filtered
+and paged in the worker over the repository's open issues, and return `facets.labels` so the
+label picker never hides its own options.
 
 ## Auth
 GitHub OAuth, written by hand in the Worker. Session = HMAC-SHA256 signed cookie pointing to KV data. Token never reaches the browser.

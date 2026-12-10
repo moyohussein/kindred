@@ -12,6 +12,8 @@ import {
 } from '@ui-sdk/react/select'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { AppLayout } from '../components/AppLayout'
+import { flattenPages } from '../api/queries'
+import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import {
   useAddIssueToGitHubProjectMutation,
   useAttachGitHubProjectBoardMutation,
@@ -39,6 +41,14 @@ const CATEGORY_OPTIONS: Array<[string, string]> = [
 
 function readableError(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Try again.'
+}
+
+/** A timestamp saved without a real value must not render as 01/01/1970. */
+function formatCreated(createdAt: number): string {
+  if (!Number.isFinite(createdAt) || createdAt <= 0) return ''
+  const date = new Date(createdAt)
+  if (Number.isNaN(date.getTime())) return ''
+  return ` Listing created ${date.toLocaleDateString()}.`
 }
 
 function needsGitHubProjectPermissions(error: unknown): boolean {
@@ -124,7 +134,14 @@ export function ProjectDetail() {
   const { data, isPending, isError, error, refetch } = useProjectQuery(slug)
   const project = data?.project
   const isMaintainer = project?.maintainerRole !== null && project?.maintainerRole !== undefined
-  const issuesQuery = useProjectIssuesQuery(slug, project !== undefined)
+  const [issueQuery, setIssueQuery] = useState('')
+  const [issueLabel, setIssueLabel] = useState('all')
+  const debouncedIssueQuery = useDebouncedValue(issueQuery, 300)
+  const issuesQuery = useProjectIssuesQuery(
+    slug,
+    { q: debouncedIssueQuery, label: issueLabel },
+    project !== undefined,
+  )
   const boardsQuery = useGitHubProjectBoardsQuery(isMaintainer === true && project?.githubProject === null)
   const boardItemsQuery = useGitHubProjectBoardItemsQuery(slug, isMaintainer === true && project?.githubProject !== null && project !== undefined)
   const attachMutation = useAttachGitHubProjectBoardMutation(slug)
@@ -136,7 +153,10 @@ export function ProjectDetail() {
   const [feedback, setFeedback] = useState('')
 
   const boards = boardsQuery.data?.boards ?? []
-  const issues = issuesQuery.data?.issues ?? []
+  const issues = flattenPages(issuesQuery.data, (page) => page.issues)
+  const issueTotal = issuesQuery.data?.pages[0]?.page?.total ?? issues.length
+  const issueLabels = issuesQuery.data?.pages[0]?.facets?.labels ?? []
+  const hasIssueFilter = debouncedIssueQuery.trim().length > 0 || issueLabel !== 'all'
   const board = boardItemsQuery.data?.board
   const boardIssueKeys = useMemo(() => new Set((board?.items ?? []).map((item) => `${item.repository ?? ''}#${item.number ?? ''}`)), [board])
 
@@ -216,6 +236,7 @@ export function ProjectDetail() {
           <div><span>Forks</span><strong>{project.forks.toLocaleString()}</strong></div>
           <div><span>Open issues</span><strong>{project.openIssues.toLocaleString()}</strong></div>
           <div><span>License</span><strong>{project.licenseSpdx ?? 'Not specified'}</strong></div>
+          <div><span>Primary language</span><strong>{project.primaryLanguage ?? 'Not detected'}</strong></div>
         </div>
 
         {showEdit && <ProjectEditForm project={project} onClose={() => setShowEdit(false)} />}
@@ -231,17 +252,67 @@ export function ProjectDetail() {
             </section>
 
             <section className="project-manage-card">
-              <div className="project-card-section-heading"><div><p className="overline">CONTRIBUTE</p><h2>Open contribution opportunities</h2><p>Live open issues from {project.repoFullName}.</p></div><a href={`${project.repoUrl}/issues`} target="_blank" rel="noreferrer" className="project-text-link">All GitHub issues ↗</a></div>
+              <div className="project-card-section-heading">
+                <div>
+                  <p className="overline">CONTRIBUTE</p>
+                  <h2>Open contribution opportunities</h2>
+                  <p>
+                    {'Live from '}{project.repoFullName}
+                    {issuesQuery.isSuccess ? ` · ${issueTotal} ${issueTotal === 1 ? 'issue' : 'issues'}${hasIssueFilter ? ' matching' : ''}` : ''}
+                  </p>
+                </div>
+                <a href={`${project.repoUrl}/issues`} target="_blank" rel="noreferrer" className="project-text-link">All GitHub issues ↗</a>
+              </div>
+
+              <div className="project-issue-filters">
+                <label className="project-search-field">
+                  <span className="sr-only">Search open issues</span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
+                  <Input
+                    value={issueQuery}
+                    onValueChange={setIssueQuery}
+                    placeholder="Search issues by title, label or #number"
+                  />
+                </label>
+                {issueLabels.length > 0 && (
+                  <div className="project-filter-field">
+                    <Select
+                      items={[
+                        { value: 'all', label: 'All labels' },
+                        ...issueLabels.map((item) => ({ value: item.name, label: `${item.name} (${item.count})` })),
+                      ]}
+                      value={issueLabel}
+                      onValueChange={(next) => setIssueLabel(typeof next === 'string' ? next : 'all')}
+                    >
+                      <SelectTrigger className="project-input project-select" aria-label="Filter issues by label">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent />
+                    </Select>
+                  </div>
+                )}
+              </div>
+
               {issuesQuery.isPending && <div className="project-loading">Loading open issues…</div>}
               {issuesQuery.isError && <div className="project-inline-error" role="alert">{readableError(issuesQuery.error)}</div>}
-              {!issuesQuery.isPending && !issuesQuery.isError && issues.length === 0 && <p className="project-muted-copy">No open issues were found in this repository right now.</p>}
+              {!issuesQuery.isPending && !issuesQuery.isError && issues.length === 0 && (
+                <p className="project-muted-copy">
+                  {hasIssueFilter
+                    ? 'No open issues match that search right now.'
+                    : 'No open issues were found in this repository right now.'}
+                </p>
+              )}
               <div className="project-issue-list">
                 {issues.map((issue) => {
                   const isInBoard = boardIssueKeys.has(`${project.repoFullName}#${issue.number}`)
                   return (
                     <article className="project-issue-row" key={issue.id}>
                       <div className="project-issue-icon" aria-hidden="true">#</div>
-                      <div className="project-issue-copy"><a href={issue.url} target="_blank" rel="noreferrer">{issue.title}</a><span>#{issue.number} · Updated {new Date(issue.updatedAt).toLocaleDateString()}</span><div className="project-chip-row">{issue.labels.slice(0, 3).map((label) => <span className="project-chip" key={label}>{label}</span>)}</div></div>
+                      <div className="project-issue-copy">
+                        <a href={issue.url} target="_blank" rel="noreferrer">{issue.title}</a>
+                        <span>#{issue.number} · Updated {new Date(issue.updatedAt).toLocaleDateString()} · {issue.comments} {issue.comments === 1 ? 'comment' : 'comments'}</span>
+                        <div className="project-chip-row">{issue.labels.slice(0, 3).map((label) => <span className="project-chip" key={label}>{label}</span>)}</div>
+                      </div>
                       {isMaintainer && project.githubProject && (
                         isInBoard
                           ? <span className="project-in-board">In board</span>
@@ -251,6 +322,19 @@ export function ProjectDetail() {
                   )
                 })}
               </div>
+
+              {issuesQuery.hasNextPage && (
+                <div className="project-load-more">
+                  <Button
+                    type="button"
+                    className="kindred-button kindred-button-secondary"
+                    disabled={issuesQuery.isFetchingNextPage}
+                    onClick={() => void issuesQuery.fetchNextPage()}
+                  >
+                    {issuesQuery.isFetchingNextPage ? 'Loading…' : `Load more (${issues.length} of ${issueTotal})`}
+                  </Button>
+                </div>
+              )}
             </section>
           </div>
 
@@ -343,7 +427,7 @@ export function ProjectDetail() {
             <section className="project-manage-card project-maintainer-card">
               <p className="overline">PROJECT MAINTAINER</p>
               <div className="project-maintainer-identity"><div className="project-maintainer-avatar">{project.ownerLogin.slice(0, 1).toUpperCase()}</div><div><strong>{project.ownerLogin}</strong><a href={`https://github.com/${project.ownerLogin}`} target="_blank" rel="noreferrer">GitHub profile ↗</a></div></div>
-              <p>Project repository verified through GitHub. Listing created {new Date(project.createdAt).toLocaleDateString()}.</p>
+              <p>Project repository verified through GitHub.{formatCreated(project.createdAt)}</p>
             </section>
           </aside>
         </div>

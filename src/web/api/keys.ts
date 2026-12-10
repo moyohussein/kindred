@@ -1,6 +1,29 @@
 import type { ListFilter } from './queries'
 import type { ContributionStatus } from '../../shared/types'
 
+/**
+ * Stable key fragment for a project filter. Every field is normalised so
+ * `{}`, `{ q: '' }` and `{ q: '   ' }` share one cache entry.
+ */
+export interface ProjectFilterKey {
+  q?: string
+  category?: string
+  language?: string
+}
+
+export interface ProjectIssueFilterKey {
+  q?: string
+  label?: string
+}
+
+function projectFilterKey(filter: ProjectFilterKey): string {
+  return JSON.stringify({
+    q: filter.q?.trim() ?? '',
+    category: filter.category ?? 'all',
+    language: filter.language ?? 'all',
+  })
+}
+
 /** Stable key fragment for a list filter, so caches do not collide. */
 function filterKey(filter: ListFilter): string {
   return JSON.stringify({
@@ -24,10 +47,13 @@ export const queryKeys = {
   skipped: (filter: ListFilter = {}) => ['skipped', filterKey(filter)] as const,
   contributions: (filter: ListFilter = {}) => ['contributions', filterKey(filter)] as const,
   contribution: (issueId: string) => ['contribution', issueId] as const,
-  projectDirectory: (q: string, category: string, language: string) => ['projects', 'directory', q, category, language] as const,
-  projectsMine: ['projects', 'mine'] as const,
+  projectDirectory: (filter: ProjectFilterKey = {}) =>
+    ['projects', 'directory', projectFilterKey(filter)] as const,
+  projectsMine: (filter: ProjectFilterKey = {}) =>
+    ['projects', 'mine', projectFilterKey(filter)] as const,
   project: (slug: string) => ['projects', 'detail', slug] as const,
-  projectIssues: (slug: string) => ['projects', 'issues', slug] as const,
+  projectIssues: (slug: string, filter: ProjectIssueFilterKey = {}) =>
+    ['projects', 'issues', slug, projectFilterKey(filter), filter.label ?? ''] as const,
   githubBoards: ['projects', 'github-boards'] as const,
   githubBoardItems: (slug: string) => ['projects', 'github-board-items', slug] as const,
 

@@ -1,7 +1,17 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@ui-sdk/react/button'
+import { Input } from '@ui-sdk/react/input'
+import {
+  Select,
+  SelectContent,
+  SelectTrigger,
+  SelectValue,
+} from '@ui-sdk/react/select'
 import { AppLayout } from '../components/AppLayout'
 import { useMyProjectsQuery } from '../api/projects'
+import { flattenPages } from '../api/queries'
+import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import type { KindredProject } from '../../shared/types'
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -14,6 +24,11 @@ const CATEGORY_LABELS: Record<string, string> = {
   community: 'Community',
   other: 'Other',
 }
+
+const CATEGORY_OPTIONS = [
+  { value: 'all', label: 'All categories' },
+  ...Object.entries(CATEGORY_LABELS).map(([value, label]) => ({ value, label })),
+]
 
 function ProjectCard({ project }: { project: KindredProject }) {
   const skills = project.skills.filter((skill) => skill !== project.primaryLanguage)
@@ -49,23 +64,48 @@ function ProjectCard({ project }: { project: KindredProject }) {
   )
 }
 
-function ProjectGrid({ projects }: { projects: KindredProject[] }) {
-  if (projects.length === 0) {
+function EmptyProjects({ filtered, onClear }: { filtered: boolean; onClear: () => void }) {
+  if (filtered) {
     return (
       <div className="project-empty">
-        <div className="project-empty-mark" aria-hidden="true">⌘</div>
-        <h2>You have not registered a project yet.</h2>
-        <p>Register an open-source repository to create its public Kindred page and start attracting contributors.</p>
-        <Link to="/projects/new" className="kindred-button kindred-button-primary">Register your project <span aria-hidden="true">→</span></Link>
+        <div className="project-empty-mark" aria-hidden="true">⌕</div>
+        <h2>No projects match that search.</h2>
+        <p>Try a shorter search term or pick another category.</p>
+        <Button type="button" className="kindred-button kindred-button-secondary" onClick={onClear}>
+          Clear filters
+        </Button>
       </div>
     )
   }
-  return <div className="project-grid">{projects.map((project) => <ProjectCard key={project.id} project={project} />)}</div>
+
+  return (
+    <div className="project-empty">
+      <div className="project-empty-mark" aria-hidden="true">⌘</div>
+      <h2>You have not registered a project yet.</h2>
+      <p>Register an open-source repository to create its public Kindred page and start attracting contributors.</p>
+      <Link to="/projects/new" className="kindred-button kindred-button-primary">Register your project <span aria-hidden="true">→</span></Link>
+    </div>
+  )
 }
 
 export function MyProjects() {
-  const { data, isPending, isError, error, refetch } = useMyProjectsQuery()
-  const projects = data?.projects ?? []
+  const [query, setQuery] = useState('')
+  const [category, setCategory] = useState('all')
+
+  // The worker owns search and filtering, so both apply to every project the
+  // maintainer has, not just the rows on this page.
+  const debouncedQuery = useDebouncedValue(query, 300)
+  const projectsQuery = useMyProjectsQuery({ q: debouncedQuery, category })
+  const projects = flattenPages(projectsQuery.data, (page) => page.projects)
+  const firstPage = projectsQuery.data?.pages[0]
+  const total = firstPage?.total ?? projects.length
+  const hasFilter = debouncedQuery.trim().length > 0 || category !== 'all'
+
+  function clearFilters() {
+    setQuery('')
+    setCategory('all')
+  }
+
   return (
     <AppLayout section="My projects">
       <section className="my-projects-heading">
@@ -76,13 +116,68 @@ export function MyProjects() {
         </div>
         <Link to="/projects/new" className="kindred-button kindred-button-primary"><span aria-hidden="true">＋</span> Register a project</Link>
       </section>
-      <div className="project-results-line">
-        <span>{isPending ? 'Loading…' : `${data?.total ?? 0} registered`}</span>
-        <Button type="button" className="project-text-link" onClick={() => void refetch()}>Refresh</Button>
+
+      <div className="project-filters">
+        <label className="project-search-field">
+          <span className="sr-only">Search your projects</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
+          <Input
+            value={query}
+            onValueChange={setQuery}
+            placeholder="Search by name, repo or description"
+          />
+        </label>
+        <div className="project-filter-field">
+          <Select
+            items={CATEGORY_OPTIONS}
+            value={category}
+            onValueChange={(next) => setCategory(typeof next === 'string' ? next : 'all')}
+          >
+            <SelectTrigger className="project-input project-select" aria-label="Filter by category"><SelectValue /></SelectTrigger>
+            <SelectContent />
+          </Select>
+        </div>
       </div>
-      {isPending ? <div className="project-loading" role="status">Loading your projects…</div> : null}
-      {isError ? <div className="project-error" role="alert"><span>{error instanceof Error ? error.message : 'Your projects could not be loaded.'}</span><Button type="button" onClick={() => void refetch()}>Try again</Button></div> : null}
-      {!isPending && !isError && <ProjectGrid projects={projects} />}
+
+      <div className="project-results-line">
+        <span>
+          {projectsQuery.isPending
+            ? 'Loading…'
+            : hasFilter
+              ? `${total} ${total === 1 ? 'match' : 'matches'}`
+              : `${total} registered`}
+        </span>
+        {hasFilter
+          ? <Button type="button" className="project-text-link" onClick={clearFilters}>Clear filters</Button>
+          : <Button type="button" className="project-text-link" onClick={() => void projectsQuery.refetch()}>Refresh</Button>}
+      </div>
+
+      {projectsQuery.isPending ? <div className="project-loading" role="status">Loading your projects…</div> : null}
+      {projectsQuery.isError ? (
+        <div className="project-error" role="alert">
+          <span>{projectsQuery.error instanceof Error ? projectsQuery.error.message : 'Your projects could not be loaded.'}</span>
+          <Button type="button" onClick={() => void projectsQuery.refetch()}>Try again</Button>
+        </div>
+      ) : null}
+
+      {!projectsQuery.isPending && !projectsQuery.isError && (
+        projects.length === 0
+          ? <EmptyProjects filtered={hasFilter} onClear={clearFilters} />
+          : <div className="project-grid">{projects.map((project) => <ProjectCard key={project.id} project={project} />)}</div>
+      )}
+
+      {projectsQuery.hasNextPage && (
+        <div className="project-load-more">
+          <Button
+            type="button"
+            className="kindred-button kindred-button-secondary"
+            disabled={projectsQuery.isFetchingNextPage}
+            onClick={() => void projectsQuery.fetchNextPage()}
+          >
+            {projectsQuery.isFetchingNextPage ? 'Loading…' : `Load more (${projects.length} of ${total})`}
+          </Button>
+        </div>
+      )}
     </AppLayout>
   )
 }
