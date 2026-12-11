@@ -164,7 +164,10 @@ async function findManagedProject(db: D1Database, projectId: string, userId: str
 
 function githubError(c: Context<AppEnv>, error: unknown) {
   if (error instanceof GitHubProjectError) {
-    return c.json({ error: error.message }, error.status as 400 | 401 | 403 | 404 | 429 | 502)
+    // The same dead-token case as the feed: use the reconnect code so the
+    // client sends the user through OAuth instead of showing a dead end.
+    if (error.status === 401) return c.json({ error: 'github_reconnect' }, 401)
+    return c.json({ error: error.message }, error.status as 400 | 403 | 404 | 429 | 502)
   }
   console.error('Kindred projects error:', error)
   return c.json({ error: 'The project request failed. Please try again.' }, 502)

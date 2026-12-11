@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { getCookie } from 'hono/cookie'
+import { getCookie, deleteCookie } from 'hono/cookie'
 import { HTTPException } from 'hono/http-exception'
 import { auth } from './routes/auth'
 import { profile } from './routes/profile'
@@ -9,7 +9,8 @@ import { matches } from './routes/matches'
 import { contributions } from './routes/contributions'
 import { publicApi } from './routes/public-api'
 import { projects } from './routes/projects'
-import { verifyCookie, getSession } from './lib/session'
+import { GitHubAuthError } from './lib/github'
+import { verifyCookie, getSession, deleteSession } from './lib/session'
 import type { AppEnv } from './types'
 
 const app = new Hono<AppEnv>()
@@ -53,10 +54,25 @@ app.route('/api/projects', projects)
 // Every failure leaves the API in the same `{ error: string }` shape the client
 // parses. Without this, an unexpected throw (a D1 batch failing, a GitHub
 // outage) surfaces Hono's plain-text 500 and the web app cannot read it.
-app.onError((error, c) => {
+app.onError(async (error, c) => {
   console.error('Unhandled Worker error:', error)
   if (error instanceof HTTPException) {
     return c.json({ error: error.message || 'request_failed' }, error.status)
+  }
+  // GitHub rejected the user's stored token (revoked, scope changed). The
+  // session can never recover, so tear it down and tell the client to send the
+  // user back through OAuth instead of leaving them "signed in" but broken.
+  if (error instanceof GitHubAuthError && c.req.path.startsWith('/api/')) {
+    const raw = getCookie(c, '__Host-session') ?? ''
+    const sessionId = await verifyCookie(raw, c.env.SESSION_SECRET)
+    if (sessionId) await deleteSession(sessionId, c.env.SESSIONS)
+    deleteCookie(c, '__Host-session', {
+      path: '/',
+      secure: true,
+      httpOnly: true,
+      sameSite: 'Lax',
+    })
+    return c.json({ error: 'github_reconnect' }, 401)
   }
   return c.json({ error: 'server_error' }, 500)
 })

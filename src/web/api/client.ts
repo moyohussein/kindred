@@ -28,6 +28,37 @@ function messageForStatus(status: number, code: string): string {
   return code === 'unknown' ? `Request failed with status ${status}.` : code
 }
 
+const RECONNECT_KEY = 'kindred:reconnect-redirect'
+
+/**
+ * One re-auth attempt per short window, so a token that GitHub keeps
+ * rejecting cannot trap the user in an endless OAuth redirect loop.
+ */
+function shouldRedirectToReconnect(): boolean {
+  try {
+    const last = Number(sessionStorage.getItem(RECONNECT_KEY) ?? 0)
+    if (Number.isFinite(last) && Date.now() - last < 30_000) return false
+    sessionStorage.setItem(RECONNECT_KEY, String(Date.now()))
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The worker tears the session down when GitHub rejects the stored token and
+ * answers `401 github_reconnect`. Send the user straight through OAuth; the
+ * `next` path (same-origin, worker-validated) brings them back to this page.
+ */
+function redirectToReconnect(): void {
+  const next = `${window.location.pathname}${window.location.search}`
+  const safe = next.startsWith('/') && !next.startsWith('//') ? next : ''
+  const target = safe.length > 1
+    ? `/auth/login?next=${encodeURIComponent(safe)}`
+    : '/auth/login'
+  window.location.assign(target)
+}
+
 /**
  * One place for JSON requests to the worker, so every caller gets a typed
  * result, an ApiError with a readable message, and no double-parsing.
@@ -62,6 +93,14 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       typeof payload.retryAfter === 'number' && payload.retryAfter > 0
         ? Math.ceil(payload.retryAfter)
         : null
+    if (
+      response.status === 401 &&
+      code === 'github_reconnect' &&
+      typeof window !== 'undefined' &&
+      shouldRedirectToReconnect()
+    ) {
+      redirectToReconnect()
+    }
     throw new ApiError(messageForStatus(response.status, code), response.status, code, retryAfter)
   }
 

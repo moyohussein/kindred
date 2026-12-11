@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { normalizeIssue, getTopLanguages, DEFAULT_LANGUAGES, RateLimitError } from '../lib/github'
+import { normalizeIssue, getTopLanguages, DEFAULT_LANGUAGES, RateLimitError, GitHubAuthError } from '../lib/github'
 import { buildScoreBreakdown, getBadges } from '../lib/scoring'
 import { ISSUES_PER_PAGE, loadIssuePage } from '../lib/feed'
 import { buildPageInfo } from '../lib/pagination'
@@ -60,6 +60,9 @@ issues.get('/', async (c) => {
     if (err instanceof RateLimitError) {
       return c.json({ error: 'rate_limited', retryAfter: err.retryAfter }, 429)
     }
+    // A dead token never recovers; let app.onError tear the session down and
+    // answer 401 github_reconnect so the client can send the user to OAuth.
+    if (err instanceof GitHubAuthError) throw err
     console.error('GitHub search failed:', err)
     // `detail` is for diagnosis only; the UI keys off `error`.
     const status = err instanceof Error ? /failed: (\d{3})/.exec(err.message)?.[1] : undefined

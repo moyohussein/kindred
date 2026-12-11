@@ -21,6 +21,8 @@ function safeProjectReturnPath(value: string | undefined): string | null {
     const allowed = url.pathname === '/projects/new'
       || url.pathname === '/projects/mine'
       || /^\/projects\/[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(url.pathname)
+      // App pages, so a reconnect can return the user where they were.
+      || /^\/(?:swipe|matches|skipped|profile|contributions)(?:\/[A-Za-z0-9_-]+)?$/.test(url.pathname)
     return allowed ? `${url.pathname}${url.search}` : null
   } catch {
     return null
