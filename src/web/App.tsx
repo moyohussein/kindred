@@ -13,6 +13,9 @@ import { Profile } from './pages/Profile'
 import { MyProjects } from './pages/MyProjects'
 import { ProjectRegistration } from './pages/ProjectRegistration'
 import { ProjectDetail } from './pages/ProjectDetail'
+import { ProjectWorkspace } from './pages/ProjectWorkspace'
+import { ProjectMembers } from './pages/ProjectMembers'
+import { ProjectsDirectory } from './pages/ProjectsDirectory'
 
 function LoadingScreen() {
   return (
@@ -59,6 +62,9 @@ function AppRoutes() {
       <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
       <Route path="/projects/mine" element={<ProtectedProjectRoute><MyProjects /></ProtectedProjectRoute>} />
       <Route path="/projects/new" element={<ProtectedProjectRoute><ProjectRegistration /></ProtectedProjectRoute>} />
+      <Route path="/projects/directory" element={<ProtectedRoute><ProjectsDirectory /></ProtectedRoute>} />
+      <Route path="/projects/:slug/workspace" element={<ProtectedProjectRoute><ProjectWorkspace /></ProtectedProjectRoute>} />
+      <Route path="/projects/:slug/members" element={<ProtectedProjectRoute><ProjectMembers /></ProtectedProjectRoute>} />
       <Route path="/projects/:slug" element={<ProjectDetail />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

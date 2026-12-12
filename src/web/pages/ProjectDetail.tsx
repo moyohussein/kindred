@@ -12,6 +12,7 @@ import {
 } from '@ui-sdk/react/select'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { AppLayout } from '../components/AppLayout'
+import { MembershipPanel } from '../components/MembershipPanel'
 import { flattenPages } from '../api/queries'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import {
@@ -228,6 +229,7 @@ export function ProjectDetail() {
           <div className="project-detail-actions">
             {project.websiteUrl && <a className="kindred-button kindred-button-secondary" href={project.websiteUrl} target="_blank" rel="noreferrer">Visit website ↗</a>}
             {isMaintainer && <Button className="kindred-button kindred-button-primary" type="button" onClick={() => setShowEdit((value) => !value)}>{showEdit ? 'Close editor' : 'Edit listing'}</Button>}
+            {isMaintainer && <Link className="kindred-button kindred-button-secondary" to={`/projects/${project.slug}/members`}>Members</Link>}
           </div>
         </header>
 
@@ -239,6 +241,8 @@ export function ProjectDetail() {
           <div><span>Primary language</span><strong>{project.primaryLanguage ?? 'Not detected'}</strong></div>
         </div>
 
+        <MembershipPanel project={project} />
+
         {showEdit && <ProjectEditForm project={project} onClose={() => setShowEdit(false)} />}
 
         <div className="project-detail-grid">
@@ -249,6 +253,15 @@ export function ProjectDetail() {
               {project.topics.length > 0 && <div className="project-chip-row project-topic-row">{project.topics.map((topic) => <span className="project-chip" key={topic}>{topic}</span>)}</div>}
               {project.skills.length > 0 && <div className="project-detail-subsection"><h3>Skills and technologies</h3><div className="project-chip-row">{project.skills.map((skill) => <span className="project-chip project-chip-language" key={skill}>{skill}</span>)}</div></div>}
               {project.contributionTypes.length > 0 && <div className="project-detail-subsection"><h3>Welcome contributions in</h3><div className="project-chip-row">{project.contributionTypes.map((type) => <span className="project-chip" key={type}>{type.replace('-', ' ')}</span>)}</div></div>}
+              {project.contributionGuidelines && <div className="project-detail-subsection"><h3>Contribution guidelines</h3><p className="project-about-copy">{project.contributionGuidelines}</p></div>}
+              {project.communityLinks.length > 0 && (
+                <div className="project-detail-subsection">
+                  <h3>Community</h3>
+                  <div className="project-chip-row">
+                    {project.communityLinks.map((link) => <a className="project-chip project-community-link" key={link.url} href={link.url} target="_blank" rel="noreferrer">{link.label} ↗</a>)}
+                  </div>
+                </div>
+              )}
             </section>
 
             <section className="project-manage-card">

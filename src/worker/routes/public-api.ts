@@ -1,7 +1,9 @@
 import { Hono } from 'hono'
 import { getRepositoryIssues } from '../lib/projects-github'
-import type { KindredProject, ProjectCategory } from '../../shared/types'
+import type { JoiningPolicy, KindredProject, ProjectCategory } from '../../shared/types'
 import { normalizeIssue, RateLimitError } from '../lib/github'
+import { parseCommunityLinks } from '../lib/membership'
+import { publicProjectMembers } from './membership'
 import { buildScoreBreakdown, getBadges } from '../lib/scoring'
 import { ISSUES_PER_PAGE, loadIssuePage } from '../lib/feed'
 import { buildPageInfo } from '../lib/pagination'
@@ -138,11 +140,15 @@ interface PublicProjectRow {
   contribution_types_json: string
   created_at: number
   published_at: number | null
+  joining_policy: JoiningPolicy
+  contribution_guidelines: string | null
+  community_links_json: string
 }
 
 const PUBLIC_PROJECT_SELECT = `id, slug, owner_login, name, tagline, description, category,
   website_url, repo_full_name, repo_url, repo_default_branch, primary_language, license_spdx,
-  stars, forks, open_issues, topics_json, skills_json, contribution_types_json, created_at, published_at`
+  stars, forks, open_issues, topics_json, skills_json, contribution_types_json, created_at, published_at,
+  joining_policy, contribution_guidelines, community_links_json`
 
 function safeJsonArray(raw: string): string[] {
   try {
@@ -178,6 +184,9 @@ function publicProject(row: PublicProjectRow): KindredProject {
     publishedAt: row.published_at,
     maintainerRole: null,
     githubProject: null,
+    joiningPolicy: row.joining_policy,
+    contributionGuidelines: row.contribution_guidelines,
+    communityLinks: parseCommunityLinks(row.community_links_json),
   }
 }
 
@@ -215,6 +224,15 @@ publicApi.get('/projects/:slug', async (c) => {
   ).bind(c.req.param('slug')).first<PublicProjectRow>()
   if (!row) return c.json({ error: 'project_not_found' }, 404)
   return c.json({ project: publicProject(row) })
+})
+
+// Contributors appear on the public page only when they opted in.
+publicApi.get('/projects/:slug/members', async (c) => {
+  const row = await c.env.DB.prepare(
+    `SELECT id FROM kindred_projects WHERE slug = ? AND status = 'published' LIMIT 1`,
+  ).bind(c.req.param('slug')).first<{ id: string }>()
+  if (!row) return c.json({ error: 'project_not_found' }, 404)
+  return c.json({ members: await publicProjectMembers(c.env.DB, row.id) })
 })
 
 publicApi.get('/projects/:slug/issues', async (c) => {

@@ -230,6 +230,124 @@ export interface KindredProject {
   publishedAt: number | null
   maintainerRole: 'owner' | 'maintainer' | null
   githubProject: LinkedGitHubProject | null
+  /** How new contributors can join. Configured by maintainers. */
+  joiningPolicy: JoiningPolicy
+  contributionGuidelines: string | null
+  communityLinks: CommunityLink[]
+}
+
+export type JoiningPolicy = 'open' | 'approval' | 'invitation'
+
+export const INTEREST_AREA_KEYS = [
+  'frontend', 'backend', 'full-stack', 'mobile', 'devops', 'ai-ml',
+  'documentation', 'testing', 'design', 'community',
+] as const
+
+export type InterestArea = (typeof INTEREST_AREA_KEYS)[number]
+
+export type ExperienceLevel = 'beginner' | 'intermediate' | 'advanced' | 'expert'
+
+export type MembershipStatus = 'pending' | 'active' | 'declined' | 'left' | 'removed'
+
+export interface CommunityLink {
+  type: 'discord' | 'slack' | 'discussions' | 'docs' | 'forum' | 'other'
+  label: string
+  url: string
+}
+
+/** One customizable onboarding checklist item, defined by the maintainer. */
+export interface OnboardingItem {
+  id: string
+  label: string
+}
+
+export interface ProjectMembership {
+  id: string
+  userId: string
+  projectId: string
+  status: MembershipStatus
+  interestAreas: InterestArea[]
+  experienceLevel: ExperienceLevel | null
+  introduction: string | null
+  /** Opt-in: shown on the project's public page only when true. */
+  isPublic: boolean
+  requestedAt: number | null
+  joinedAt: number | null
+  createdAt: number
+}
+
+/** A membership row as the maintainer sees it, including the applicant. */
+export interface ProjectMember extends ProjectMembership {
+  userLogin: string
+}
+
+export interface ProjectFollow {
+  projectId: string
+  notificationsEnabled: boolean
+  createdAt: number
+}
+
+export type InvitationStatus = 'pending' | 'accepted' | 'declined' | 'revoked' | 'expired'
+
+export interface ProjectInvitation {
+  id: string
+  projectId: string
+  invitedLogin: string
+  invitedBy: string
+  status: InvitationStatus
+  expiresAt: number
+  createdAt: number
+  acceptedAt: number | null
+}
+
+/** Everything the project page needs to render the viewer's relationship. */
+export interface ProjectMembershipContext {
+  policy: JoiningPolicy
+  membership: ProjectMembership | null
+  follow: ProjectFollow | null
+  /** A pending invitation addressed to the viewer, if any. */
+  invitation: { id: string; projectName: string; expiresAt: number } | null
+}
+
+/** A contributor workspace as the active member sees it. */
+export interface ContributorWorkspace {
+  project: KindredProject
+  membership: ProjectMembership
+  onboarding: Array<OnboardingItem & { completedAt: number | null }>
+  activity: {
+    joinedAt: number
+    savedIssues: number
+    inProgressIssues: number
+    /** Null when the data source is not integrated; never invented. */
+    pullRequestsSubmitted: number | null
+    pullRequestsMerged: number | null
+  }
+}
+
+/** Current membership configuration, as the maintainer settings editor reads it. */
+export interface MembershipSettings {
+  joiningPolicy: JoiningPolicy
+  contributionGuidelines: string | null
+  communityLinks: CommunityLink[]
+  onboardingItems: OnboardingItem[]
+}
+
+/** Maintainer-facing membership overview for one project. */
+export interface MembershipOverview {
+  policy: JoiningPolicy
+  totalActiveMembers: number
+  pendingRequests: number
+  newMembers30d: number
+  byExperienceLevel: Array<{ level: ExperienceLevel; count: number }>
+  byInterestArea: Array<{ area: InterestArea; count: number }>
+  publicMembers: number
+}
+
+/** Public-safe member row for the project's public page (opt-in only). */
+export interface PublicProjectMember {
+  login: string
+  joinedAt: number
+  interestAreas: InterestArea[]
 }
 
 export interface ProjectListResponse {

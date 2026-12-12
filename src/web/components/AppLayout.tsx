@@ -3,7 +3,7 @@ import { Header } from './Header'
 import { SiteFooter } from './SiteFooter'
 
 interface AppLayoutProps {
-  section: 'Discover' | 'Saved issues' | 'My contributions' | 'Skipped' | 'Profile' | 'Explore projects' | 'My projects' | 'Register project' | 'Project details'
+  section: 'Discover' | 'Saved issues' | 'My contributions' | 'Skipped' | 'Profile' | 'Explore projects' | 'My projects' | 'Register project' | 'Project details' | 'Project workspace' | 'Project members'
   children: ReactNode
 }
 

@@ -63,6 +63,19 @@ export const queryKeys = {
   skippedAll: ['skipped'] as const,
   contributionsAll: ['contributions'] as const,
   projectsAll: ['projects'] as const,
+
+  // Project membership, follows and invitations.
+  membership: (projectId: string) => ['membership', projectId] as const,
+  workspace: (projectId: string) => ['workspace', projectId] as const,
+  joinedProjects: ['projects', 'joined'] as const,
+  followingProjects: ['projects', 'following'] as const,
+  myJoinRequests: ['join-requests', 'me'] as const,
+  myInvitations: ['invitations', 'me'] as const,
+  projectMembers: (projectId: string) => ['members', projectId] as const,
+  membershipRequests: (projectId: string) => ['membership-requests', projectId] as const,
+  projectInvitations: (projectId: string) => ['project-invitations', projectId] as const,
+  membershipOverview: (projectId: string) => ['membership-overview', projectId] as const,
+  membershipSettings: (projectId: string) => ['membership-settings', projectId] as const,
 }
 
 export type { ContributionStatus }

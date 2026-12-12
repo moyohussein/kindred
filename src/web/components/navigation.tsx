@@ -48,6 +48,15 @@ function MyProjectsIcon() {
   )
 }
 
+function ExploreIcon() {
+  return (
+    <svg className="nav-icon" viewBox="0 0 24 24" {...stroke} aria-hidden="true">
+      <circle cx="12" cy="12" r="8.4" />
+      <path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" />
+    </svg>
+  )
+}
+
 function ContributionsIcon() {
   return (
     <svg className="nav-icon" viewBox="0 0 24 24" {...stroke} aria-hidden="true">
@@ -88,6 +97,8 @@ export function SignOutIcon() {
  * workspace is the only way into them.
  */
 export function isNavItemActive(to: string, pathname: string): boolean {
+  if (pathname === '/projects/directory') return to === '/projects/directory'
+  if (to === '/projects/directory') return false
   if (to === '/projects/mine') {
     return pathname === '/projects/mine' || pathname.startsWith('/projects/')
   }
@@ -115,8 +126,14 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         to: '/projects/mine',
         label: 'My projects',
-        ariaLabel: 'Projects you maintain',
+        ariaLabel: 'Projects you maintain or have joined',
         icon: <MyProjectsIcon />,
+      },
+      {
+        to: '/projects/directory',
+        label: 'Explore projects',
+        ariaLabel: 'Explore the open-source project directory',
+        icon: <ExploreIcon />,
       },
       {
         to: '/contributions',

@@ -9,10 +9,12 @@ Hono (thin route handlers, logic in `src/worker/lib/`). Route handlers share one
 unhandled failure onto the same `{ error: string }` body the web client parses.
 
 Routes: `auth`, `profile`, `issues`, `swipes`, `matches`, `contributions`, `projects` (under
-`/api/*`, session required) and `public-api` (mounted at `/public`, no session). The web app has no
-public project directory: `/projects/mine` (maintainer workspace), `/projects/new` (registration) and
-`/projects/:slug` (project detail) are the project pages, and `/public/projects` serves the same data
-to agents.
+`/api/*`, session required), `membership` (also `/api/projects`, plus `/api/users/me` and
+`/api/project-invitations` sub-routers) and `public-api` (mounted at `/public`, no session). The web
+app's project pages are `/projects/directory` (public directory), `/projects/mine` (Joined /
+Managed / Following workspace), `/projects/new` (registration), `/projects/:slug` (project detail),
+`/projects/:slug/workspace` (contributor workspace) and `/projects/:slug/members` (maintainer
+members dashboard); `/public/projects` serves the same directory data to agents.
 
 ## Frontend
 Vite + React 19 + Tailwind CSS 4 + framer-motion, served from the same Worker via Workers Static Assets with SPA fallback.
@@ -37,6 +39,36 @@ Every list is paginated and filtered server-side — never in the browser, so fi
 | `GET /api/projects/:slug/issues` | `limit`, `offset`, `q`, `label` |
 | `GET /public/projects` | `limit`, `offset`, `q`, `category`, `language` |
 | `GET /public/projects/:slug/issues` | `limit`, `offset`, `q`, `label` |
+| `GET /public/projects/:slug/members` | opt-in public members only |
+
+### Project membership
+Follows, join requests, invitations and membership state are separate from GitHub repository
+permissions — joining Kindred never grants repo or Projects V2 access. All membership routes live in
+`src/worker/routes/membership.ts` with authorization in `src/worker/lib/membership.ts`
+(`canTransition` state machine, `canManageMembers`, invitation token hashing):
+
+- Viewer context: `GET /api/projects/:projectId/membership` (accepts id or slug).
+- Join / leave / visibility: `POST|DELETE|PATCH /api/projects/:projectId/(join|membership)`.
+- Follows: `POST|DELETE /api/projects/:projectId/follow`.
+- Applications: `POST|DELETE /api/projects/:projectId/join-requests`; maintainer review via
+  `GET /api/projects/:projectId/members` + `/membership-requests`, approve/decline on
+  `/membership-requests/:requestId/(approve|decline)`, removal via `DELETE /members/:userId`.
+- Invitations (invitation-only projects): `POST|GET /api/projects/:projectId/invitations`,
+  revoke via `DELETE /invitations/:invitationId`, accept/decline via
+  `POST /api/projects/:projectId/invitations/:invitationId/(accept|decline)` (invited user only).
+  Tokens are 32 random bytes, HMAC-hashed with `SESSION_SECRET` at rest, single-use and expiring;
+  only hashes are stored and never returned.
+- Contributor workspace: `GET /api/projects/:projectId/workspace`, onboarding toggles via
+  `PATCH /api/projects/:projectId/onboarding`.
+- Settings and analytics: `GET|PATCH /api/projects/:projectId/membership-settings`,
+  `GET /api/projects/:projectId/membership-overview`.
+- Per-user lists: `GET /api/users/me/projects/(joined|following)`, `/join-requests`, `/invitations`.
+
+Membership changes append to `project_membership_events` (auditable, no in-app notification system
+exists yet). Migration `0006_project_memberships.sql` adds `project_memberships` (unique per
+project+user, statuses pending/active/declined/left/removed, opt-in `is_public`), `project_follows`,
+`project_invitations` and the events table, plus `joining_policy`, `contribution_guidelines`,
+`community_links_json` and `onboarding_json` on `kindred_projects`.
 
 Paged responses carry `page: { limit, offset, total, nextOffset }`; `nextOffset` is `null` on the last page. Helpers: `src/worker/lib/pagination.ts`, `src/worker/lib/list-filter.ts` (issue snapshots) and
 `src/worker/lib/project-query.ts` (projects and their issues). Project issue lists are filtered
@@ -47,9 +79,10 @@ label picker never hides its own options.
 GitHub OAuth, written by hand in the Worker. Session = HMAC-SHA256 signed cookie pointing to KV data. Token never reaches the browser.
 
 ## Storage
-- D1 (SQLite) — swipes, matches, contributions and their steps/events, and registered
-  projects (source of truth). Schema lives in `migrations/` (0001 core, 0002 contributions,
-  0003 steps, 0004 plan provenance, 0005 projects).
+- D1 (SQLite) — swipes, matches, contributions and their steps/events, registered
+  projects, and project membership/follows/invitations/events (source of truth). Schema lives in
+  `migrations/` (0001 core, 0002 contributions, 0003 steps, 0004 plan provenance, 0005 projects,
+  0006 project memberships).
 - KV (`SESSIONS`) — session data, 7-day TTL
 - KV (`CACHE`) — GitHub API cache, 5-minute TTL
 

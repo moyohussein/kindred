@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono'
 import { z } from 'zod'
 import { generateId } from '../lib/session'
+import { parseCommunityLinks } from '../lib/membership'
 import { buildPageInfo, pageFromRequest } from '../lib/pagination'
 import {
   labelFacet,
@@ -19,7 +20,7 @@ import {
   updateGitHubProjectItemStatus,
   verifyProjectRepository,
 } from '../lib/projects-github'
-import type { KindredProject, ProjectCategory } from '../../shared/types'
+import type { JoiningPolicy, KindredProject, ProjectCategory } from '../../shared/types'
 import type { AppEnv, SessionData } from '../types'
 
 const projects = new Hono<AppEnv>()
@@ -58,7 +59,7 @@ const AttachBoardSchema = z.object({ boardId: z.string().min(1).max(200) })
 const AddBoardItemSchema = z.object({ issueNodeId: z.string().min(1).max(200) })
 const UpdateBoardItemSchema = z.object({ optionId: z.string().min(1).max(200) })
 
-interface ProjectRow {
+export interface ProjectRow {
   id: string
   slug: string
   owner_user_id: string
@@ -81,6 +82,9 @@ interface ProjectRow {
   contribution_types_json: string
   created_at: number
   published_at: number | null
+  joining_policy: JoiningPolicy
+  contribution_guidelines: string | null
+  community_links_json: string
   maintainer_role?: 'owner' | 'maintainer' | null
   github_project_id: string | null
   github_project_title: string | null
@@ -88,10 +92,11 @@ interface ProjectRow {
   github_project_number: number | null
 }
 
-const PROJECT_SELECT = `p.id, p.slug, p.owner_user_id, p.owner_login, p.name, p.tagline, p.description,
+export const PROJECT_SELECT = `p.id, p.slug, p.owner_user_id, p.owner_login, p.name, p.tagline, p.description,
   p.category, p.website_url, p.repo_full_name, p.repo_url, p.repo_default_branch,
   p.primary_language, p.license_spdx, p.stars, p.forks, p.open_issues, p.topics_json,
   p.skills_json, p.contribution_types_json, p.created_at, p.published_at,
+  p.joining_policy, p.contribution_guidelines, p.community_links_json,
   p.github_project_id, p.github_project_title, p.github_project_url, p.github_project_number`
 
 function parseArray(raw: string): string[] {
@@ -103,7 +108,7 @@ function parseArray(raw: string): string[] {
   }
 }
 
-function toProject(row: ProjectRow, includeGitHubProject = false): KindredProject {
+export function toProject(row: ProjectRow, includeGitHubProject = false): KindredProject {
   return {
     id: row.id,
     slug: row.slug,
@@ -127,6 +132,9 @@ function toProject(row: ProjectRow, includeGitHubProject = false): KindredProjec
     createdAt: row.created_at,
     publishedAt: row.published_at,
     maintainerRole: row.maintainer_role ?? null,
+    joiningPolicy: row.joining_policy,
+    contributionGuidelines: row.contribution_guidelines,
+    communityLinks: parseCommunityLinks(row.community_links_json),
     githubProject: includeGitHubProject && row.github_project_id && row.github_project_title && row.github_project_url
       ? {
           id: row.github_project_id,

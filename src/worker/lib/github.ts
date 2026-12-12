@@ -93,6 +93,23 @@ interface GitHubRepo {
 
 export const DEFAULT_LANGUAGES = ['TypeScript', 'Python', 'JavaScript']
 
+/**
+ * Resolve a GitHub login to its numeric user id, used to tie project
+ * invitations to the intended Kindred user (session ids are GitHub ids).
+ */
+export async function getUserIdByLogin(token: string, login: string): Promise<string> {
+  const res = await fetch(`${GH_API}/users/${encodeURIComponent(login)}`, {
+    headers: { ...GH_HEADERS, Authorization: `Bearer ${token}` },
+  })
+  checkRateLimit(res)
+  if (res.status === 404) throw new Error(`GitHub user @${login} was not found.`)
+  if (res.status === 401) throw new GitHubAuthError('GitHub rejected the stored token (401)')
+  if (!res.ok) throw new Error(`GitHub user lookup failed: ${res.status}`)
+  const data = (await res.json()) as { id?: number }
+  if (typeof data.id !== 'number') throw new Error(`GitHub user @${login} could not be resolved.`)
+  return String(data.id)
+}
+
 export async function getTopLanguages(
   userId: string,
   token: string,

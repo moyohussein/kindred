@@ -3873,3 +3873,35 @@ kbd {
   .landing-projects { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 18px 22px 22px; }
   .landing-projects-list { grid-column: auto; order: 0; }
 }
+
+/* ─── Project membership, workspace and members dashboard ─────────────────── */
+
+.project-membership-card .project-membership-copy { display: grid; gap: 11px; }
+.project-membership-status-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.project-membership-follow-row { margin-top: 2px; }
+.project-membership-badge { display: inline-flex; align-items: center; min-height: 24px; padding: 0 11px; color: #66766b; background: #f3f5f0; border: 1px solid #edf0e9; border-radius: 999px; font-size: 9.5px; font-weight: 800; letter-spacing: .3px; text-transform: uppercase; }
+.project-membership-badge-active { color: var(--green-deep); background: var(--green-pale); border-color: #ddeadd; }
+.project-membership-badge-pending { color: #8a5a33; background: var(--orange-pale); border-color: #f0e0d2; }
+.project-danger-link { color: var(--red); }
+.project-danger-link:hover { color: #8f4b3e; }
+.project-join-dialog { max-width: 470px; }
+.project-join-dialog .project-checkbox-grid { margin-top: 4px; }
+.project-tabs-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; padding: 0; border: none; background: none; }
+.project-card-footer-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.project-community-link:hover { border-color: var(--green-muted); color: var(--green-deep); }
+
+.project-onboarding-list { display: grid; gap: 2px; margin: 6px 0 0; padding: 0; list-style: none; }
+.project-onboarding-item { display: flex; align-items: center; padding: 6px 0; border-top: 1px solid #edf0ea; }
+.project-onboarding-item:first-child { border-top: none; }
+.project-onboarding-done { color: var(--muted); text-decoration: line-through; }
+.project-onboarding-editor-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 5px 0; }
+.project-community-editor-row { grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1.4fr) auto; }
+.project-workspace-activity { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+.project-membership-overview { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); }
+.project-invite-form { display: grid; grid-template-columns: minmax(0, 1fr) 180px auto; align-items: end; gap: 10px; }
+
+@media (max-width: 760px) {
+  .project-invite-form { grid-template-columns: 1fr; }
+  .project-community-editor-row { grid-template-columns: 1fr 1fr; }
+  .project-onboarding-editor-row { grid-template-columns: 1fr auto; }
+}

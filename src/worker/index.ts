@@ -9,6 +9,7 @@ import { matches } from './routes/matches'
 import { contributions } from './routes/contributions'
 import { publicApi } from './routes/public-api'
 import { projects } from './routes/projects'
+import { membership, userMembership, invitationActions } from './routes/membership'
 import { GitHubAuthError } from './lib/github'
 import { verifyCookie, getSession, deleteSession } from './lib/session'
 import type { AppEnv } from './types'
@@ -50,6 +51,9 @@ app.route('/api/swipes', swipes)
 app.route('/api/matches', matches)
 app.route('/api/contributions', contributions)
 app.route('/api/projects', projects)
+app.route('/api/projects', membership)
+app.route('/api/users/me', userMembership)
+app.route('/api/project-invitations', invitationActions)
 
 // Every failure leaves the API in the same `{ error: string }` shape the client
 // parses. Without this, an unexpected throw (a D1 batch failing, a GitHub
